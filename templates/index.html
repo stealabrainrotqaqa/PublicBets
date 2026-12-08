@@ -1,0 +1,3418 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PublicBets — Minecraft Casino (3D)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0d12;
+      --sidebar: #0e1219;
+      --panel: #141a24;
+      --panel-2: #1a2230;
+      --border: #242e40;
+      --text: #f1f5f9;
+      --muted: #8a99ad;
+      --blue: #2563eb;
+      --blue-bright: #3b82f6;
+      --cyan: #22d3ee;
+      --green: #16a34a;
+      --green-bright: #22c55e;
+      --amber: #f59e0b;
+      --red: #dc2626;
+      --cf-orange: #f6821f;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      overflow-x: hidden;
+    }
+
+    /* Left Sidebar */
+    aside.sidebar {
+      width: 215px;
+      flex-shrink: 0;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 14px 10px;
+      gap: 14px;
+    }
+    .side-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      font-weight: 900;
+      font-size: 18px;
+    }
+    .side-brand span { color: var(--blue-bright); }
+    .side-section-title {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.9px;
+      color: #64748b;
+      padding: 6px 10px 4px;
+      text-transform: uppercase;
+    }
+    .side-nav { display: flex; flex-direction: column; gap: 2px; }
+    .nav-btn {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 8px;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .nav-btn:hover { background: var(--panel); color: var(--text); }
+    .nav-btn.active {
+      background: rgba(37, 99, 235, 0.16);
+      color: #fff;
+      border-color: rgba(59, 130, 246, 0.35);
+    }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green-bright); }
+
+    /* Main Content Wrapper */
+    .main-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    header.topbar {
+      min-height: 60px;
+      padding: 8px 20px;
+      background: var(--sidebar);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .top-left, .top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .ok { color: var(--green-bright); font-weight: 700; }
+    .wait { color: var(--amber); font-weight: 700; }
+
+    input, button, select {
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13px;
+      padding: 7px 11px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--blue-bright); }
+    button {
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 0.1s ease, border-color 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    button:hover:not(:disabled) { border-color: var(--blue-bright); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.btn-blue { background: var(--blue); border-color: var(--blue-bright); color: #fff; }
+    button.btn-cyan { background: #0e7490; border-color: var(--cyan); color: #fff; }
+    button.btn-green { background: var(--green); border-color: var(--green-bright); color: #fff; }
+    button.btn-amber { background: #b45309; border-color: var(--amber); color: #fff; }
+    button.btn-red { background: #991b1b; border-color: #f87171; color: #fff; }
+
+    .content { padding: 18px 20px 36px; max-width: 1440px; width: 100%; margin: 0 auto; }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .game-tile {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .game-tile:hover { border-color: var(--cyan); }
+    .game-tile.selected { border-color: var(--green-bright); background: #101e18; }
+    .game-name { font-size: 13px; font-weight: 800; }
+    .game-cat { font-size: 11px; color: var(--muted); }
+
+    .table-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .table-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Unified 3D Workspace + Side Controls */
+    .game-3d-workspace {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .stage-3d-wrap {
+      position: relative;
+      width: 100%;
+      height: 400px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #2b3c57;
+      background: #07111f;
+      cursor: grab;
+    }
+    .stage-3d-wrap:active { cursor: grabbing; }
+
+    #threeCanvasHost {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .stage-hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+    .stage-badge {
+      background: rgba(10, 15, 25, 0.84);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      backdrop-filter: blur(6px);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .stage-badge strong { color: #38bdf8; }
+    .stage-badge.win strong { color: #4ade80; }
+    .stage-badge.warn strong { color: #fbbf24; }
+    .stage-badge.danger strong { color: #f87171; }
+
+    .game-side-panel {
+      background: #101620;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .option-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .option-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .pick-btn {
+      padding: 8px 6px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.25;
+    }
+    .pick-btn.active {
+      background: rgba(37, 99, 235, 0.22);
+      border-color: var(--blue-bright);
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
+    }
+    .pick-btn.pick-red.active {
+      background: rgba(220, 38, 38, 0.28);
+      border-color: #f87171;
+    }
+    .pick-btn.pick-black.active {
+      background: rgba(51, 65, 85, 0.55);
+      border-color: #94a3b8;
+    }
+    .pick-btn.pick-gold.active {
+      background: rgba(245, 158, 11, 0.25);
+      border-color: #fbbf24;
+    }
+
+    .side-stat-box {
+      background: #0b0f17;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+    .side-stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .side-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .side-bet-btn {
+      width: 100%;
+      padding: 11px 14px;
+      font-size: 14px;
+      letter-spacing: 0.3px;
+    }
+    .side-dual-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .steps-track { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .step-node {
+      padding: 7px 11px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-weight: 800;
+      font-size: 12px;
+    }
+    .step-node.done {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: var(--green-bright);
+      color: #86efac;
+    }
+    .step-node.bust {
+      background: rgba(220, 38, 38, 0.24);
+      border-color: #f87171;
+      color: #fca5a5;
+    }
+
+    /* Roulette Board & History below 3D stage */
+    .history-strip {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-top: 12px;
+      margin-bottom: 10px;
+    }
+    .h-chip {
+      min-width: 28px;
+      height: 26px;
+      padding: 0 6px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .h-red { background: #b91c1c; }
+    .h-black { background: #1f2937; border: 1px solid #374151; }
+    .h-green { background: #15803d; }
+
+    .r-board-wrap {
+      display: grid;
+      grid-template-columns: 44px 1fr 64px;
+      gap: 4px;
+      background: #0d5c34;
+      padding: 8px;
+      border-radius: 10px;
+      border: 2px solid #167a47;
+    }
+    .r-zero {
+      background: #15803d;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .r-numbers-3row {
+      display: grid;
+      grid-template-rows: repeat(3, 34px);
+      grid-auto-flow: column;
+      gap: 4px;
+    }
+    .r-num-btn {
+      padding: 0;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+    .r-num-btn.red { background: #b91c1c; }
+    .r-num-btn.black { background: #18202c; }
+    .r-num-btn.picked, .r-zero.picked, .r-sub-btn.picked {
+      outline: 2px solid #facc15;
+      transform: scale(1.03);
+    }
+    .r-col-2to1 { display: grid; grid-template-rows: repeat(3, 34px); gap: 4px; }
+    .r-sub-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+    .r-sub-btn {
+      background: #146b3e;
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 7px;
+    }
+
+    .info-strip {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #0c1018;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-family: monospace;
+      color: #93c5fd;
+    }
+
+    .toast-msg {
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+
+    /* Deposit GUI + Cloudflare Widget */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 15, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      background: var(--panel);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .cf-widget {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #111620;
+      border: 1px solid #2c394f;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s ease;
+    }
+    .cf-widget:hover { border-color: var(--cf-orange); }
+    .cf-widget.verified { border-color: var(--green-bright); }
+    .cf-left { display: flex; align-items: center; gap: 12px; }
+    .cf-box {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      border: 2px solid #64748b;
+      background: #0b0f17;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 900;
+    }
+    .cf-box.spinner {
+      border-top-color: var(--cf-orange);
+      border-right-color: var(--cf-orange);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    .cf-box.checked {
+      background: var(--green);
+      border-color: var(--green-bright);
+      color: #fff;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .cf-brand { text-align: right; line-height: 1.1; }
+    .cf-brand-main { font-size: 12px; font-weight: 900; color: var(--cf-orange); letter-spacing: 0.4px; }
+    .cf-brand-sub { font-size: 9px; color: var(--muted); }
+    .calc-note {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--green-bright);
+    }
+
+    @media (max-width: 980px) {
+      .game-3d-workspace {
+        grid-template-columns: 1fr;
+      }
+      .stage-3d-wrap {
+        height: 330px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      body { flex-direction: column; }
+      aside.sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 10px 12px;
+      }
+      .side-nav {
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 6px;
+        padding-bottom: 4px;
+      }
+      .nav-btn { width: auto; white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="side-brand">
+      <div>PUBLIC<span>BETS</span></div>
+      <span style="font-size:10px; color:var(--muted);">MC</span>
+    </div>
+    <div class="side-nav">
+      <button class="nav-btn active" data-nav-key="chicken" onclick="selectGame('chicken')"><span>CHICKEN</span></button>
+      <button class="nav-btn" data-nav-key="live_roulette" onclick="selectGame('live_roulette')"><span>LIVE ROULETTE</span><span class="live-dot"></span></button>
+    </div>
+    <div>
+      <div class="side-section-title">Originals</div>
+      <div class="side-nav" id="sideGamesNav"></div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="top-left">
+        <input id="mcNick" type="text" placeholder="Minecraft nick..." oninput="onNickChange()" style="width:170px;" />
+        <button class="btn-blue" onclick="startVerify()">Dogrula</button>
+        <div class="pill">Bot: <span id="botStatus" class="wait">Offline</span></div>
+        <div class="pill">Hesap: <span id="verStatus" class="wait">Dogrulanmadi</span></div>
+      </div>
+
+      <div class="top-right">
+        <div class="pill">Bakiye: <span id="balText" class="ok">10,000</span></div>
+        <button class="btn-green" onclick="openDepositGui()">Deposit</button>
+        <button onclick="openWithdrawPanel()">Withdraw</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div id="noticeBanner" class="toast-msg"></div>
+      <div id="verifyBanner" class="info-strip" style="display:none; margin-bottom:14px;"></div>
+
+      <div id="gamesGrid" class="games-grid"></div>
+
+      <div id="activeTable" class="table-box">
+        <div class="table-top">
+          <div>
+            <div style="font-size:11px; color:var(--muted); font-weight:700;">AKTIF 3D OYUN</div>
+            <h2 id="tableGameTitle" style="margin:2px 0 0; font-size:18px;">CHICKEN (TEK YOL)</h2>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="pill" style="color:var(--muted);">3D Kamera: Surukle &amp; Tikla</span>
+          </div>
+        </div>
+
+        <div id="tableStageArea"></div>
+        <div id="tableExtrasArea"></div>
+        <div id="tableResultBox" class="info-strip" style="display:none;"></div>
+      </div>
+
+      <div id="withdrawBox" class="table-box" style="display:none;">
+        <h2 style="margin:0 0 10px; font-size:16px;">Withdraw (Site -> Minecraft)</h2>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input id="withdrawInput" type="text" placeholder="Cekilecek miktar (ornek: 1m)..." style="width:220px;" />
+          <button class="btn-green" onclick="submitWithdraw()">Oyuna Cek</button>
+        </div>
+        <div id="withdrawResultBox" class="info-strip" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deposit & Cloudflare Dogrulama GUI -->
+  <div id="depositModal" class="modal-backdrop" onclick="if(event.target.id==='depositModal') closeDepositGui()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 style="margin:0; font-size:16px;">Deposit — Cloudflare Dogrulamasi</h3>
+        <button onclick="closeDepositGui()">Kapat</button>
+      </div>
+
+      <div id="cfWidget" class="cf-widget" onclick="runCloudflareCheck()">
+        <div class="cf-left">
+          <div id="cfCheckbox" class="cf-box"></div>
+          <span id="cfLabel" style="font-size:13px; font-weight:700;">Insan oldugunuzu dogrulayin</span>
+        </div>
+        <div class="cf-brand">
+          <div class="cf-brand-main">CLOUDFLARE</div>
+          <div class="cf-brand-sub">Verify you are human</div>
+        </div>
+      </div>
+
+      <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">
+        Tutar Yaz (Butonsuz — ornek: 1m = 1000000)
+      </div>
+      <input
+        id="modalDepositInput"
+        type="text"
+        placeholder="1m, 500k, 250000..."
+        style="width:100%;"
+        disabled
+        oninput="handleDepositInput()"
+        onkeydown="if(event.key==='Enter'){ event.preventDefault(); flushDepositRequest(true); }"
+      />
+      <div id="modalCalcNote" class="calc-note">Once Cloudflare dogrulamasina tikla.</div>
+      <div id="modalCommandBox" class="info-strip" style="display:none;"></div>
+    </div>
+  </div>
+
+  <script>
+    const NICK_STORAGE_KEY = "publicbets_mc_nick";
+    const BAL_STORAGE_KEY = "publicbets_mc_local_bal";
+    const TOTAL_CHICKEN_STEPS = 8;
+
+    const DIFFICULTY_CONFIG = {
+      easy:      { label: "Easy",      stepMult: 1.5, bustChance: 0.22 },
+      medium:    { label: "Medium",    stepMult: 2.0, bustChance: 0.36 },
+      hard:      { label: "Hard",      stepMult: 2.7, bustChance: 0.48 },
+      daredevil: { label: "Daredevil", stepMult: 3.0, bustChance: 0.56 }
+    };
+
+    const GAMES = [
+      { label: "CHICKEN", key: "chicken", cat: "ORIGINALS" },
+      { label: "LIVE ROULETTE", key: "live_roulette", cat: "LIVE" },
+      { label: "3D PLINKO", key: "3d_plinko", cat: "ORIGINALS" },
+      { label: "BLACKJACK", key: "blackjack", cat: "LIVE" },
+      { label: "MINES", key: "mines", cat: "ORIGINALS" },
+      { label: "CRASH", key: "crash", cat: "ORIGINALS" },
+      { label: "DOUBLE", key: "double", cat: "ORIGINALS" },
+      { label: "STOCKS", key: "stocks", cat: "ORIGINALS" },
+      { label: "SLIDE", key: "slide", cat: "ORIGINALS" },
+      { label: "CASE BATTLES", key: "case_battles", cat: "ORIGINALS" },
+      { label: "COINFLIP", key: "coinflip", cat: "ORIGINALS" },
+      { label: "ROCK PAPER SCISSORS", key: "rps", cat: "ORIGINALS" }
+    ];
+
+    const RED_SET = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+    const WHEEL_ORDER = [
+      0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10,
+      5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26
+    ];
+
+    let selectedGame = GAMES[0];
+    let isVerified = false;
+    let isCfPassed = false;
+    let isCfChecking = false;
+    let depositTimer = null;
+    let lastSentAmount = null;
+    let lastBalanceFormatted = null;
+
+    function loadLocalBal() {
+      const saved = localStorage.getItem(BAL_STORAGE_KEY);
+      const parsed = saved !== null ? Number(saved) : 10000;
+      return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 10000;
+    }
+    let localBalance = loadLocalBal();
+
+    function saveLocalBal(val) {
+      localBalance = Math.max(0, Math.floor(Number(val) || 0));
+      localStorage.setItem(BAL_STORAGE_KEY, String(localBalance));
+    }
+
+    function formatNum(n) {
+      return Number(n || 0).toLocaleString("en-US");
+    }
+
+    function getStepMultiplier(diffKey, stepNum) {
+      const cfg = DIFFICULTY_CONFIG[diffKey] || DIFFICULTY_CONFIG.easy;
+      return Number(Math.pow(cfg.stepMult, stepNum).toFixed(4));
+    }
+
+    function formatMultDisplay(m) {
+      const rounded = Math.round(m * 100) / 100;
+      return `${rounded.toFixed(2).replace(/\.00$/, ".0")}x`;
+    }
+
+    function showNotice(msg) {
+      const el = document.getElementById("noticeBanner");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(showNotice._t);
+      showNotice._t = setTimeout(() => {
+        el.style.display = "none";
+      }, 3600);
+    }
+
+    function showResult(html) {
+      const box = document.getElementById("tableResultBox");
+      box.style.display = "block";
+      box.innerHTML = html;
+    }
+
+    function parseAmount(raw) {
+      if (raw === null || raw === undefined) return 0;
+      const clean = String(raw).trim().replace(/\s+/g, "");
+      if (!clean) return 0;
+      const m = clean.match(/^([0-9]+(?:[.,][0-9]+)?)([kmb])?$/i);
+      if (!m) return 0;
+      const val = parseFloat(m[1].replace(",", "."));
+      if (Number.isNaN(val) || val <= 0) return 0;
+      const suf = (m[2] || "").toLowerCase();
+      const mult = suf === "k" ? 1e3 : suf === "m" ? 1e6 : suf === "b" ? 1e9 : 1;
+      return Math.round(val * mult);
+    }
+
+    // --- Per-Game Interactive State ---
+    const gState = {
+      betInput: "100",
+      // 1. Chicken
+      chickenDiff: "easy",
+      chickenActive: false,
+      chickenBusy: false,
+      chickenStep: 0,
+      chickenBet: 100,
+      chickenMult: 1.0,
+      // 2. Live Roulette
+      roulettePick: "red",
+      rouletteBusy: false,
+      rouletteHistory: [0, 16, 27, 10, 1, 7, 30, 1, 3, 5, 28, 22, 24, 20, 26, 22, 36, 13, 23, 9, 16, 20, 9, 0, 34],
+      // 3. 3D Plinko
+      plinkoRisk: "medium",
+      plinkoBusy: false,
+      // 4. Blackjack
+      bjActive: false,
+      bjBusy: false,
+      bjBet: 100,
+      bjPlayer: [],
+      bjDealer: [],
+      bjHideDealer: true,
+      // 5. Mines
+      minesActive: false,
+      minesBusy: false,
+      minesBet: 100,
+      minesCount: 5,
+      minesGrid: [],      // true = mine
+      minesRevealed: [],  // true = opened
+      minesSafeCount: 0,
+      minesMult: 1.0,
+      // 6. Crash
+      crashActive: false,
+      crashBusy: false,
+      crashBet: 100,
+      crashMult: 1.0,
+      crashTarget: 1.0,
+      // 7. Double
+      doublePick: "red",
+      doubleBusy: false,
+      // 8. Stocks
+      stocksSide: "long",
+      stocksBusy: false,
+      stocksPrice: 100.0,
+      stocksHistory: [100, 102, 99, 104, 101, 103, 100],
+      stocksTickTimer: null,
+      // 9. Slide
+      slideBusy: false,
+      // 10. Case Battles
+      caseBusy: false,
+      // 11. Coinflip
+      coinPick: "heads",
+      coinBusy: false,
+      // 12. Rock Paper Scissors
+      rpsPick: "rock",
+      rpsBusy: false
+    };
+
+    function readBetAmount() {
+      const inp = document.getElementById("sideBetInput");
+      if (inp) {
+        gState.betInput = inp.value;
+      }
+      return parseAmount(gState.betInput);
+    }
+
+    function syncBetInputValue(val) {
+      gState.betInput = String(val);
+      const inp = document.getElementById("sideBetInput");
+      if (inp) inp.value = String(val);
+    }
+
+    // --- Shared Three.js Engine ---
+    let tScene = null;
+    let tCamera = null;
+    let tRenderer = null;
+    let tAnimId = null;
+    let tClock = 0;
+    let tRaycaster = null;
+    let tPointerNDC = null;
+    let tClickableMeshes = [];
+    let tOnMeshClick = null;
+    let tUpdateFn = null;
+
+    // Camera orbit angles for interactive 3D drag
+    let camYaw = 0;
+    let camPitch = 0;
+    let camZoom = 1;
+    let isDraggingCam = false;
+    let dragMode = "orbit"; // "orbit" | "pan"
+    let panX = 0;
+    let panY = 0;
+    let dragDist = 0;
+    let lastDragX = 0;
+    let lastDragY = 0;
+
+    // Active game 3D object references
+    let active3D = {};
+
+    function stopStocksLiveLoop() {
+      if (gState.stocksTickTimer) {
+        clearInterval(gState.stocksTickTimer);
+        gState.stocksTickTimer = null;
+      }
+    }
+
+    function disposeThreeScene() {
+      stopStocksLiveLoop();
+      if (tAnimId) {
+        cancelAnimationFrame(tAnimId);
+        tAnimId = null;
+      }
+      window.removeEventListener("resize", onThreeResize);
+      tRenderer = null;
+      tScene = null;
+      tCamera = null;
+      tClickableMeshes = [];
+      tOnMeshClick = null;
+      tUpdateFn = null;
+      active3D = {};
+      camYaw = 0;
+      camPitch = 0;
+      camZoom = 1;
+      panX = 0;
+      panY = 0;
+    }
+
+    function onThreeResize() {
+      const host = document.getElementById("threeCanvasHost");
+      if (!host || !tCamera || !tRenderer) return;
+      const w = host.clientWidth || 760;
+      const h = host.clientHeight || 400;
+      tCamera.aspect = w / h;
+      tCamera.updateProjectionMatrix();
+      tRenderer.setSize(w, h);
+    }
+
+    function initThreeBase(bgHex, camPos, lookAtPos, updateCallback, onClickCallback) {
+      const host = document.getElementById("threeCanvasHost");
+      disposeThreeScene();
+      if (!host || typeof THREE === "undefined") return;
+
+      const w = host.clientWidth || 760;
+      const h = host.clientHeight || 400;
+
+      tScene = new THREE.Scene();
+      tScene.background = new THREE.Color(bgHex);
+      tScene.fog = new THREE.FogExp2(bgHex, 0.018);
+
+      tCamera = new THREE.PerspectiveCamera(44, w / h, 0.1, 140);
+      tCamera.position.set(camPos[0], camPos[1], camPos[2]);
+      tCamera.lookAt(lookAtPos[0], lookAtPos[1], lookAtPos[2]);
+
+      tRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      tRenderer.setSize(w, h);
+      tRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      tRenderer.shadowMap.enabled = true;
+      host.innerHTML = "";
+      host.appendChild(tRenderer.domElement);
+
+      const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 0.95);
+      tScene.add(hemi);
+
+      const dir = new THREE.DirectionalLight(0xffffff, 1.15);
+      dir.position.set(6, 14, 9);
+      dir.castShadow = true;
+      tScene.add(dir);
+
+      const ptCyan = new THREE.PointLight(0x22d3ee, 1.5, 26);
+      ptCyan.position.set(-6, 5, 5);
+      tScene.add(ptCyan);
+
+      const ptPink = new THREE.PointLight(0x3b82f6, 1.3, 26);
+      ptPink.position.set(6, 5, -4);
+      tScene.add(ptPink);
+
+      tRaycaster = new THREE.Raycaster();
+      tPointerNDC = new THREE.Vector2();
+      tUpdateFn = updateCallback || null;
+      tOnMeshClick = onClickCallback || null;
+
+      window.addEventListener("resize", onThreeResize);
+
+      let prev = performance.now();
+      const loop = (now) => {
+        tAnimId = requestAnimationFrame(loop);
+        const dt = Math.min((now - prev) / 1000, 0.05);
+        prev = now;
+        tClock += dt;
+        if (tUpdateFn) tUpdateFn(dt, tClock);
+        if (tRenderer && tScene && tCamera) {
+          tRenderer.render(tScene, tCamera);
+        }
+      };
+      tAnimId = requestAnimationFrame(loop);
+    }
+
+    function bindStagePointerEvents(wrapEl) {
+      const onDown = (x, y, button = 0) => {
+        isDraggingCam = true;
+        dragMode = button === 2 ? "pan" : "orbit";
+        dragDist = 0;
+        lastDragX = x;
+        lastDragY = y;
+      };
+      const onMove = (x, y) => {
+        if (!isDraggingCam) return;
+        const dx = x - lastDragX;
+        const dy = y - lastDragY;
+        dragDist += Math.hypot(dx, dy);
+        lastDragX = x;
+        lastDragY = y;
+        if (dragMode === "pan") {
+          panX = Math.max(-4, Math.min(4, panX - dx * 0.015));
+          panY = Math.max(-3, Math.min(3, panY + dy * 0.015));
+        } else {
+          camYaw = Math.max(-0.65, Math.min(0.65, camYaw - dx * 0.0045));
+          camPitch = Math.max(-0.35, Math.min(0.38, camPitch - dy * 0.0035));
+        }
+      };
+      const onUp = (x, y) => {
+        const wasClick = isDraggingCam && dragDist < 7;
+        isDraggingCam = false;
+        if (wasClick && tOnMeshClick && tCamera && tRenderer && typeof x === "number") {
+          const rect = tRenderer.domElement.getBoundingClientRect();
+          tPointerNDC.x = ((x - rect.left) / rect.width) * 2 - 1;
+          tPointerNDC.y = -((y - rect.top) / rect.height) * 2 + 1;
+          tRaycaster.setFromCamera(tPointerNDC, tCamera);
+          const hits = tRaycaster.intersectObjects(tClickableMeshes, true);
+          if (hits.length > 0) {
+            let obj = hits[0].object;
+            while (obj && (!obj.userData || obj.userData.hitId === undefined) && obj.parent) {
+              obj = obj.parent;
+            }
+            if (obj && obj.userData && obj.userData.hitId !== undefined) {
+              tOnMeshClick(obj.userData.hitId);
+            }
+          }
+        }
+      };
+
+      wrapEl.oncontextmenu = (e) => e.preventDefault();
+      wrapEl.onmousedown = (e) => onDown(e.clientX, e.clientY, e.button);
+      window.onmousemove = (e) => onMove(e.clientX, e.clientY);
+      window.onmouseup = (e) => onUp(e.clientX, e.clientY);
+      wrapEl.onwheel = (e) => {
+        e.preventDefault();
+        camZoom = Math.max(0.62, Math.min(1.55, camZoom + (e.deltaY > 0 ? 0.08 : -0.08)));
+      };
+
+      wrapEl.ontouchstart = (e) => {
+        if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY, 0);
+      };
+      wrapEl.ontouchmove = (e) => {
+        if (e.touches.length === 1 && isDraggingCam) onMove(e.touches[0].clientX, e.touches[0].clientY);
+      };
+      wrapEl.ontouchend = (e) => {
+        const touch = e.changedTouches && e.changedTouches[0];
+        onUp(touch ? touch.clientX : undefined, touch ? touch.clientY : undefined);
+      };
+    }
+
+    // Helper: create textured card/label plane
+    function makeLabelTexture(text, bgColor, fgColor, borderColor) {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 160;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = bgColor || "#1e293b";
+      ctx.fillRect(0, 0, 256, 160);
+      if (borderColor) {
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, 248, 152);
+      }
+      ctx.fillStyle = fgColor || "#ffffff";
+      ctx.font = "900 44px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(text), 128, 84);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function makeRoulettePocketTexture(num) {
+      const c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = num === 0 ? "#15803d" : (RED_SET.has(num) ? "#dc2626" : "#0f172a");
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = "#f8fafc";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(5, 5, 118, 118);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 54px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(num), 64, 66);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // =========================================================================
+    // 1. CHICKEN (TEK YOL - SINGLE LANE OVER WATER)
+    // =========================================================================
+    const CHICKEN_STEP_X = 2.15;
+    const CHICKEN_START_X = -7.2;
+
+    function getChickenPos(step) {
+      return { x: CHICKEN_START_X + step * CHICKEN_STEP_X, y: 0.42, z: 0 };
+    }
+
+    function buildChickenModel() {
+      const root = new THREE.Group();
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+      const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25 });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.72, 0.72), whiteMat);
+      body.position.set(0, 0.56, 0);
+      body.castShadow = true;
+      root.add(body);
+
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.36, 0.14), whiteMat);
+      wingL.position.set(-0.04, 0.56, 0.42);
+      const wingR = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.36, 0.14), whiteMat);
+      wingR.position.set(-0.04, 0.56, -0.42);
+      root.add(wingL, wingR);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.52, 0.52), whiteMat);
+      head.position.set(0.36, 1.08, 0);
+      root.add(head);
+
+      const comb = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.16), redMat);
+      comb.position.set(0.34, 1.44, 0);
+      root.add(comb);
+
+      const beak = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.22), goldMat);
+      beak.position.set(0.72, 1.02, 0);
+      root.add(beak);
+
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.07), eyeMat);
+      eyeL.position.set(0.56, 1.14, 0.26);
+      const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.07), eyeMat);
+      eyeR.position.set(0.56, 1.14, -0.26);
+      root.add(eyeL, eyeR);
+
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.26, 0.14), goldMat);
+      legL.position.set(-0.05, 0.13, 0.18);
+      const legR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.26, 0.14), goldMat);
+      legR.position.set(-0.05, 0.13, -0.18);
+      root.add(legL, legR);
+
+      return root;
+    }
+
+    function refreshChickenPlatforms() {
+      const plats = active3D.platforms || [];
+      for (let i = 0; i < plats.length; i++) {
+        const mat = plats[i].material;
+        if (i === 0) {
+          mat.color.setHex(0x15803d);
+          mat.emissive.setHex(0x16a34a);
+          mat.emissiveIntensity = 0.25;
+        } else if (gState.chickenActive && i <= gState.chickenStep) {
+          mat.color.setHex(0x047857);
+          mat.emissive.setHex(0x10b981);
+          mat.emissiveIntensity = 0.45;
+        } else if (gState.chickenActive && i === gState.chickenStep + 1) {
+          mat.color.setHex(0x1d4ed8);
+          mat.emissive.setHex(0x3b82f6);
+          mat.emissiveIntensity = 0.55;
+        } else {
+          mat.color.setHex(0x1e293b);
+          mat.emissive.setHex(0x0f172a);
+          mat.emissiveIntensity = 0.15;
+        }
+      }
+    }
+
+    function spawnChickenSplash(x, z) {
+      const drops = active3D.drops || [];
+      drops.forEach((d, idx) => {
+        const ang = (idx / drops.length) * Math.PI * 2;
+        const spd = 2.2 + (idx % 4) * 0.9;
+        d.active = true;
+        d.life = 0.75;
+        d.vx = Math.cos(ang) * spd;
+        d.vy = 3.6 + (idx % 3) * 1.1;
+        d.vz = Math.sin(ang) * spd;
+        d.mesh.position.set(x, -0.45, z);
+        d.mesh.visible = true;
+        d.mesh.material.opacity = 1;
+      });
+    }
+
+    function initChicken3D() {
+      initThreeBase(0x071324, [-2.5, 6.2, 12.8], [1.8, 0.4, 0], (dt, t) => {
+        if (active3D.water) {
+          active3D.water.position.y = -0.55 + Math.sin(t * 2.2) * 0.04;
+        }
+        (active3D.drops || []).forEach((d) => {
+          if (!d.active) return;
+          d.life -= dt;
+          if (d.life <= 0) {
+            d.active = false;
+            d.mesh.visible = false;
+            return;
+          }
+          d.vy -= 11.5 * dt;
+          d.mesh.position.x += d.vx * dt;
+          d.mesh.position.y += d.vy * dt;
+          d.mesh.position.z += d.vz * dt;
+          d.mesh.material.opacity = Math.max(0, d.life / 0.75);
+        });
+
+        const hop = active3D.hop;
+        const fall = active3D.fall;
+        const chick = active3D.chicken;
+
+        if (hop && chick) {
+          hop.t += dt;
+          const p = Math.min(1, hop.t / hop.dur);
+          const ease = 1 - Math.pow(1 - p, 2);
+          chick.position.x = hop.fromX + (hop.toX - hop.fromX) * ease;
+          chick.position.z = hop.fromZ + (hop.toZ - hop.fromZ) * ease;
+          chick.position.y = hop.fromY + (hop.toY - hop.fromY) * ease + Math.sin(p * Math.PI) * 1.15;
+          if (p >= 1) {
+            const cb = hop.onDone;
+            const bustFlag = hop.isBust;
+            chick.position.set(hop.toX, hop.toY, hop.toZ);
+            active3D.hop = null;
+            if (bustFlag) {
+              spawnChickenSplash(chick.position.x, chick.position.z);
+              active3D.fall = { vy: -1.8, rotVel: 3.4, t: 0, onDone: cb };
+            } else if (cb) {
+              cb();
+            }
+          }
+        } else if (fall && chick) {
+          fall.t += dt;
+          fall.vy -= 7.5 * dt;
+          chick.position.y += fall.vy * dt;
+          chick.rotation.z -= fall.rotVel * dt;
+          chick.rotation.x += fall.rotVel * 0.5 * dt;
+          if (fall.t >= 0.72) {
+            const cb = fall.onDone;
+            active3D.fall = null;
+            if (cb) cb();
+          }
+        } else if (chick && gState.chickenActive && !gState.chickenBusy) {
+          const b = getChickenPos(gState.chickenStep);
+          chick.position.y = b.y + Math.sin(t * 4.5) * 0.04;
+        }
+
+        if (tCamera && chick) {
+          const targetX = chick.position.x + 2.8 + camYaw * 5 + panX;
+          const targetY = (6.2 + camPitch * 5) * camZoom + panY;
+          tCamera.position.x += (targetX - tCamera.position.x) * Math.min(1, dt * 5);
+          tCamera.position.y += (targetY - tCamera.position.y) * Math.min(1, dt * 5);
+          tCamera.position.z = 12.8 * camZoom;
+          tCamera.lookAt(chick.position.x + 2.2 + panX, 0.35 + panY, 0);
+        }
+      });
+
+      const water = new THREE.Mesh(
+        new THREE.PlaneGeometry(75, 48),
+        new THREE.MeshStandardMaterial({
+          color: 0x0284c7,
+          emissive: 0x0369a1,
+          emissiveIntensity: 0.25,
+          roughness: 0.22,
+          metalness: 0.55,
+          transparent: true,
+          opacity: 0.88
+        })
+      );
+      water.rotation.x = -Math.PI / 2;
+      water.position.set(2, -0.55, 0);
+      tScene.add(water);
+      active3D.water = water;
+
+      const span = (TOTAL_CHICKEN_STEPS + 1) * CHICKEN_STEP_X;
+      const rail = new THREE.Mesh(
+        new THREE.BoxGeometry(span + 2.2, 0.1, 0.35),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x0ea5e9, emissiveIntensity: 0.2 })
+      );
+      rail.position.set(CHICKEN_START_X + span * 0.5 - 0.3, -0.18, 0);
+      tScene.add(rail);
+
+      active3D.platforms = [];
+      for (let i = 0; i <= TOTAL_CHICKEN_STEPS; i++) {
+        const pos = getChickenPos(i);
+        const plat = new THREE.Mesh(
+          new THREE.BoxGeometry(1.55, 0.45, 1.55),
+          new THREE.MeshStandardMaterial({ color: i === 0 ? 0x15803d : 0x1e293b, roughness: 0.35 })
+        );
+        plat.position.set(pos.x, 0.05, pos.z);
+        tScene.add(plat);
+        active3D.platforms.push(plat);
+      }
+
+      const chick = buildChickenModel();
+      const sPos = getChickenPos(0);
+      chick.position.set(sPos.x, sPos.y, sPos.z);
+      tScene.add(chick);
+      active3D.chicken = chick;
+
+      active3D.drops = [];
+      const dropGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+      for (let i = 0; i < 18; i++) {
+        const m = new THREE.Mesh(
+          dropGeo,
+          new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.45, transparent: true, opacity: 0.9 })
+        );
+        m.visible = false;
+        tScene.add(m);
+        active3D.drops.push({ mesh: m, active: false, vx: 0, vy: 0, vz: 0, life: 0 });
+      }
+      refreshChickenPlatforms();
+    }
+
+    async function handleChickenBet() {
+      if (gState.chickenActive || gState.chickenBusy) return;
+      const bet = readBetAmount();
+      if (bet <= 0) return showNotice("Gecerli bir bahis tutari gir.");
+      gState.chickenBusy = true;
+      updateSidePanelHud();
+
+      let okApi = false;
+      try {
+        const res = await fetch("/api/game/chicken/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: getNick() || "guest", bet, difficulty: gState.chickenDiff })
+        });
+        const data = await res.json();
+        if (res.ok && !data.error) {
+          okApi = true;
+          if (data.balance !== undefined) saveLocalBal(data.balance);
+          applyBalanceText(data.balance_formatted || formatNum(localBalance));
+        } else if (data && data.error && getNick()) {
+          gState.chickenBusy = false;
+          updateSidePanelHud();
+          return showNotice(data.error);
+        }
+      } catch (_) {}
+
+      if (!okApi) {
+        if (localBalance < bet) {
+          gState.chickenBusy = false;
+          updateSidePanelHud();
+          return showNotice("Yetersiz bakiye!");
+        }
+        syncBalanceFromNumber(localBalance - bet);
+      }
+
+      gState.chickenActive = true;
+      gState.chickenStep = 0;
+      gState.chickenBet = bet;
+      gState.chickenMult = 1.0;
+
+      if (active3D.chicken) {
+        const p = getChickenPos(0);
+        active3D.chicken.rotation.set(0, 0, 0);
+        active3D.chicken.position.set(p.x, p.y, p.z);
+      }
+      document.querySelectorAll("#gameTrack .step-node").forEach((n) => n.classList.remove("done", "bust"));
+      refreshChickenPlatforms();
+      gState.chickenBusy = false;
+      updateSidePanelHud();
+      showResult(`Tek yol turu basladi! Zorluk: <b>${DIFFICULTY_CONFIG[gState.chickenDiff].label}</b> | Bahis: <b>${formatNum(bet)}</b>`);
+    }
+
+    async function handleChickenStep() {
+      if (!gState.chickenActive || gState.chickenBusy) return;
+      gState.chickenBusy = true;
+      updateSidePanelHud();
+
+      const nextStep = gState.chickenStep + 1;
+      const cfg = DIFFICULTY_CONFIG[gState.chickenDiff] || DIFFICULTY_CONFIG.easy;
+      const compMult = getStepMultiplier(gState.chickenDiff, nextStep);
+
+      let busted = false;
+      let cashedOut = false;
+      let finalMult = compMult;
+      let payout = 0;
+      let balFmt = null;
+      let okApi = false;
+
+      try {
+        const res = await fetch("/api/game/chicken/step", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: getNick() || "guest", difficulty: gState.chickenDiff, step: nextStep })
+        });
+        const data = await res.json();
+        if (res.ok && !data.error) {
+          okApi = true;
+          busted = Boolean(data.busted);
+          cashedOut = Boolean(data.cashed_out);
+          finalMult = Number(data.multiplier || compMult);
+          payout = Number(data.payout || 0);
+          balFmt = data.balance_formatted;
+          if (data.balance !== undefined) saveLocalBal(data.balance);
+        }
+      } catch (_) {}
+
+      if (!okApi) {
+        busted = Math.random() < cfg.bustChance;
+        if (!busted && nextStep >= TOTAL_CHICKEN_STEPS) {
+          cashedOut = true;
+          payout = Math.floor(gState.chickenBet * finalMult);
+          syncBalanceFromNumber(localBalance + payout);
+        }
+        balFmt = formatNum(localBalance);
+      }
+
+      const dest = getChickenPos(nextStep);
+      const from = active3D.chicken ? active3D.chicken.position : getChickenPos(gState.chickenStep);
+      active3D.hop = {
+        fromX: from.x,
+        fromY: from.y,
+        fromZ: from.z,
+        toX: busted ? dest.x + 0.45 : dest.x,
+        toY: busted ? 0.15 : dest.y,
+        toZ: dest.z,
+        t: 0,
+        dur: 0.28,
+        isBust: busted,
+        onDone: () => {
+          gState.chickenStep = nextStep;
+          if (busted) {
+            gState.chickenActive = false;
+            gState.chickenMult = 1.0;
+            applyBalanceText(balFmt || formatNum(localBalance));
+            const n = document.querySelector(`#gameTrack .step-node[data-step="${nextStep}"]`);
+            if (n) n.classList.add("bust");
+            refreshChickenPlatforms();
+            gState.chickenBusy = false;
+            updateSidePanelHud();
+            showResult(`<span style="color:#fca5a5;">SUYA DUSTUN!</span> Adim ${nextStep} noktasinda suya dustun. Bakiye: <b>${formatNum(localBalance)}</b>`);
+            return;
+          }
+          gState.chickenMult = finalMult;
+          const n = document.querySelector(`#gameTrack .step-node[data-step="${nextStep}"]`);
+          if (n) n.classList.add("done");
+          if (cashedOut) {
+            gState.chickenActive = false;
+            applyBalanceText(balFmt || formatNum(localBalance));
+            refreshChickenPlatforms();
+            gState.chickenBusy = false;
+            updateSidePanelHud();
+            showResult(`<span class="ok">YOL SONU KAZANCI!</span> Carpan: <b>${formatMultDisplay(finalMult)}</b> | Odeme: <b>${formatNum(payout)}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`);
+            return;
+          }
+          refreshChickenPlatforms();
+          gState.chickenBusy = false;
+          updateSidePanelHud();
+          showResult(`Adim ${nextStep} gecti! Carpan: <b>${formatMultDisplay(finalMult)}</b> | Tahmini Cashout: <b>${formatNum(Math.floor(gState.chickenBet * finalMult))}</b>`);
+        }
+      };
+    }
+
+    async function handleChickenCashout() {
+      if (!gState.chickenActive || gState.chickenBusy || gState.chickenStep <= 0) return;
+      gState.chickenBusy = true;
+      updateSidePanelHud();
+
+      let payout = Math.floor(gState.chickenBet * gState.chickenMult);
+      let balFmt = null;
+      let okApi = false;
+
+      try {
+        const res = await fetch("/api/game/chicken/cashout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: getNick() || "guest",
+            difficulty: gState.chickenDiff,
+            step: gState.chickenStep,
+            multiplier: gState.chickenMult
+          })
+        });
+        const data = await res.json();
+        if (res.ok && !data.error) {
+          okApi = true;
+          payout = Number(data.payout || payout);
+          balFmt = data.balance_formatted;
+          if (data.balance !== undefined) saveLocalBal(data.balance);
+        }
+      } catch (_) {}
+
+      if (!okApi) {
+        syncBalanceFromNumber(localBalance + payout);
+        balFmt = formatNum(localBalance);
+      }
+
+      gState.chickenActive = false;
+      applyBalanceText(balFmt || formatNum(localBalance));
+      refreshChickenPlatforms();
+      gState.chickenBusy = false;
+      updateSidePanelHud();
+      showResult(`<span class="ok">CASHOUT!</span> Carpan: <b>${formatMultDisplay(gState.chickenMult)}</b> | Odeme: <b>${formatNum(payout)}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`);
+    }
+
+    // =========================================================================
+    // 2. LIVE ROULETTE (3D WHEEL + VISIBLE 3D NUMBER LABELS + BOUNCING BALL)
+    // =========================================================================
+    function initRoulette3D() {
+      initThreeBase(0x070d19, [0, 7.6, 8.8], [0, 0.2, 0], (dt) => {
+        if (active3D.wheel && !active3D.spin) {
+          active3D.wheel.rotation.y += dt * 0.25;
+        }
+        const sp = active3D.spin;
+        if (sp && active3D.wheel && active3D.ball) {
+          sp.t += dt;
+          const p = Math.min(1, sp.t / sp.dur);
+          const ease = 1 - Math.pow(1 - p, 2.8);
+          active3D.wheel.rotation.y += dt * (3.5 * (1 - p * 0.7));
+          const sec = (Math.PI * 2) / WHEEL_ORDER.length;
+          const targetAng = sp.pocketIdx * sec - active3D.wheel.rotation.y - Math.PI * 8 * (1 - ease);
+          const r = 4.15 - 0.75 * ease;
+          const bounce = Math.abs(Math.sin(p * Math.PI * 9)) * Math.pow(1 - p, 1.5) * 0.65;
+          active3D.ball.position.set(Math.cos(targetAng) * r, 0.44 + bounce, Math.sin(targetAng) * r);
+          if (p >= 1) {
+            const done = sp.onDone;
+            active3D.spin = null;
+            if (done) done();
+          }
+        }
+        if (tCamera) {
+          tCamera.position.x = camYaw * 7 + panX;
+          tCamera.position.y = (7.6 + camPitch * 4) * camZoom + panY;
+          tCamera.position.z = 8.8 * camZoom;
+          tCamera.lookAt(panX, 0.2 + panY, 0);
+        }
+      });
+
+      const bowl = new THREE.Mesh(
+        new THREE.CylinderGeometry(4.65, 4.2, 0.7, 48),
+        new THREE.MeshStandardMaterial({ color: 0x162238, roughness: 0.35, metalness: 0.7 })
+      );
+      bowl.position.y = 0.05;
+      tScene.add(bowl);
+
+      const wheel = new THREE.Group();
+      const disc = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.95, 3.95, 0.32, 48),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.6 })
+      );
+      disc.position.y = 0.2;
+      wheel.add(disc);
+
+      const nP = WHEEL_ORDER.length;
+      const stepAng = (Math.PI * 2) / nP;
+      for (let i = 0; i < nP; i++) {
+        const num = WHEEL_ORDER[i];
+        const col = num === 0 ? 0x15803d : (RED_SET.has(num) ? 0xdc2626 : 0x111827);
+        const pocket = new THREE.Mesh(
+          new THREE.BoxGeometry(0.68, 0.2, 0.62),
+          new THREE.MeshStandardMaterial({ color: col, roughness: 0.35 })
+        );
+        const ang = i * stepAng;
+        pocket.position.set(Math.cos(ang) * 3.45, 0.36, Math.sin(ang) * 3.45);
+        pocket.lookAt(Math.cos(ang) * 6, 0.36, Math.sin(ang) * 6);
+        wheel.add(pocket);
+
+        // Crisp 3D number label plaque on each pocket
+        const pTex = makeRoulettePocketTexture(num);
+        const labelPlaque = new THREE.Mesh(
+          new THREE.BoxGeometry(0.56, 0.06, 0.56),
+          new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.3 })
+        );
+        labelPlaque.position.set(Math.cos(ang) * 2.86, 0.38, Math.sin(ang) * 2.86);
+        labelPlaque.rotation.y = -ang;
+        wheel.add(labelPlaque);
+      }
+
+      const centerCone = new THREE.Mesh(
+        new THREE.ConeGeometry(2.15, 0.8, 32),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.8 })
+      );
+      centerCone.position.y = 0.65;
+      wheel.add(centerCone);
+
+      tScene.add(wheel);
+      active3D.wheel = wheel;
+
+      const ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 20, 20),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x22d3ee, emissiveIntensity: 0.25, roughness: 0.15 })
+      );
+      ball.position.set(3.45, 0.45, 0);
+      tScene.add(ball);
+      active3D.ball = ball;
+    }
+
+    async function handleRouletteBet() {
+      if (gState.rouletteBusy) return;
+      const bet = readBetAmount();
+      if (bet <= 0) return showNotice("Gecerli bir bahis tutari gir.");
+      gState.rouletteBusy = true;
+      updateSidePanelHud();
+
+      let rolled = Math.floor(Math.random() * 37);
+      let won = false;
+      let payout = 0;
+      let balFmt = null;
+      let okApi = false;
+
+      try {
+        const res = await fetch("/api/game/play", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: getNick() || "guest", game: "live_roulette", bet, pick: gState.roulettePick })
+        });
+        const data = await res.json();
+        if (res.ok && !data.error) {
+          okApi = true;
+          rolled = Number(data.rolled);
+          won = Boolean(data.won);
+          payout = Number(data.payout || 0);
+          balFmt = data.balance_formatted;
+          if (data.balance !== undefined) saveLocalBal(data.balance);
+        } else if (data && data.error && getNick()) {
+          gState.rouletteBusy = false;
+          updateSidePanelHud();
+          return showNotice(data.error);
+        }
+      } catch (_) {}
+
+      if (!okApi) {
+        if (localBalance < bet) {
+          gState.rouletteBusy = false;
+          updateSidePanelHud();
+          return showNotice("Yetersiz bakiye!");
+        }
+        const pick = gState.roulettePick;
+        const isRed = RED_SET.has(rolled);
+        if (pick === "red" && isRed) { won = true; payout = bet * 2; }
+        else if (pick === "black" && !isRed && rolled !== 0) { won = true; payout = bet * 2; }
+        else if (pick === "green" && rolled === 0) { won = true; payout = bet * 14; }
+        else if (String(rolled) === String(pick)) { won = true; payout = bet * 35; }
+        syncBalanceFromNumber(localBalance - bet + payout);
+        balFmt = formatNum(localBalance);
+      }
+
+      const pocketIdx = Math.max(0, WHEEL_ORDER.indexOf(rolled));
+      active3D.spin = {
+        t: 0,
+        dur: 2.2,
+        pocketIdx,
+        onDone: () => {
+          gState.rouletteHistory.unshift(rolled);
+          gState.rouletteHistory = gState.rouletteHistory.slice(0, 28);
+          const colLabel = rolled === 0 ? "GREEN" : (RED_SET.has(rolled) ? "RED" : "BLACK");
+          applyBalanceText(balFmt || formatNum(localBalance));
+          gState.rouletteBusy = false;
+          renderExtras();
+          updateSidePanelHud();
+          showResult(
+            won
+              ? `<span class="ok">KAZANDIN!</span> Gelen sayi: <b>${rolled} (${colLabel})</b> | Odeme: <b>${formatNum(payout)}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`
+              : `<span style="color:#fca5a5;">KAYBETTIN</span> Gelen sayi: <b>${rolled} (${colLabel})</b> | Bakiye: <b>${formatNum(localBalance)}</b>`
+          );
+        }
+      };
+    }
+
+    // =========================================================================
+    // 3. 3D PLINKO (3D PEG BOARD + DROPPING BALL + MULTIPLIER SLOTS)
+    // =========================================================================
+    const PLINKO_MULTS = {
+      low:    [1.5, 1.2, 1.0, 0.7, 1.0, 1.2, 1.5],
+      medium: [3.0, 1.6, 1.1, 0.5, 1.1, 1.6, 3.0],
+      high:   [8.0, 3.0, 1.2, 0.3, 1.2, 3.0, 8.0]
+    };
+
+    function initPlinko3D() {
+      initThreeBase(0x070d1c, [0, 3.5, 14.5], [0, 0.8, 0], (dt) => {
+        const drop = active3D.dropAnim;
+        const ball = active3D.ball;
+        if (drop && ball) {
+          drop.t += dt;
+          const p = Math.min(1, drop.t / drop.dur);
+          const slotX = (drop.slotIdx - 3) * 1.45;
+          const x = slotX * p + Math.sin(p * Math.PI * 7) * (1 - p) * 0.55;
+          const y = 4.6 - p * 7.8 + Math.abs(Math.sin(p * Math.PI * 5)) * (1 - p) * 0.65;
+          ball.position.set(x, y, 0.35);
+          if (p >= 1) {
+            const cb = drop.onDone;
+            active3D.dropAnim = null;
+            if (cb) cb();
+          }
+        }
+        if (tCamera) {
+          tCamera.position.x = camYaw * 7 + panX;
+          tCamera.position.y = (3.5 + camPitch * 4) * camZoom + panY;
+          tCamera.position.z = 14.5 * camZoom;
+          tCamera.lookAt(panX, 0.8 + panY, 0);
+        }
+      });
+
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(11.5, 9.2, 0.35),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.6 })
+      );
+      board.position.set(0, 1.0, -0.2);
+      tScene.add(board);
+
+      const pegGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.45, 14);
+      pegGeo.rotateX(Math.PI / 2);
+      const pegMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 });
+      for (let r = 0; r < 6; r++) {
+        const cols = 3 + r;
+        const y = 3.4 - r * 0.95;
+        for (let c = 0; c < cols; c++) {
+          const x = (c - (cols - 1) / 2) * 1.25;
+          const peg = new THREE.Mesh(pegGeo, pegMat);
+          peg.position.set(x, y, 0.15);
+          tScene.add(peg);
+        }
+      }
+
+      for (let s = 0; s < 7; s++) {
+        const x = (s - 3) * 1.45;
+        const isEdge = s === 0 || s === 6;
+        const bucket = new THREE.Mesh(
+          new THREE.BoxGeometry(1.25, 0.65, 0.6),
+          new THREE.MeshStandardMaterial({
+            color: isEdge ? 0x16a34a : 0x1e293b,
+            emissive: isEdge ? 0x15803d : 0x0f172a,
+            emissiveIntensity: 0.35
+          })
+        );
+        bucket.position.set(x, -3.1, 0.25);
+        tScene.add(bucket);
+      }
+
+      const ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 20, 20),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.35 })
+      );
+      ball.position.set(0, 4.6, 0.35);
+      tScene.add(ball);
+      active3D.ball = ball;
+    }
+
+    async function handlePlinkoBet() {
+      if (gState.plinkoBusy) return;
+      const bet = readBetAmount();
+      if (bet <= 0) return showNotice("Gecerli bir bahis tutari gir.");
+      gState.plinkoBusy = true;
+      updateSidePanelHud();
+
+      const mults = PLINKO_MULTS[gState.plinkoRisk] || PLINKO_MULTS.medium;
+      let slotIdx = Math.floor(Math.random() * mults.length);
+      let mult = mults[slotIdx];
+      let payout = Math.floor(bet * mult);
+      let balFmt = null;
+      let okApi = false;
+
+      try {
+        const res = await fetch("/api/game/play", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: getNick() || "guest", game: "3d_plinko", bet, pick: gState.plinkoRisk })
+        });
+        const data = await res.json();
+        if (res.ok && !data.error) {
+          okApi = true;
+          mult = Number(data.multiplier || mult);
+          payout = Number(data.payout || 0);
+          balFmt = data.balance_formatted;
+          if (data.balance !== undefined) saveLocalBal(data.balance);
+        } else if (data && data.error && getNick()) {
+          gState.plinkoBusy = false;
+          updateSidePanelHud();
+          return showNotice(data.error);
+        }
+      } catch (_) {}
+
+      if (!okApi) {
+        if (localBalance < bet) {
+          gState.plinkoBusy = false;
+          updateSidePanelHud();
+          return showNotice("Yetersiz bakiye!");
+        }
+        syncBalanceFromNumber(localBalance - bet + payout);
+        balFmt = formatNum(localBalance);
+      }
+
+      active3D.dropAnim = {
+        t: 0,
+        dur: 1.35,
+        slotIdx,
+        onDone: () => {
+          applyBalanceText(balFmt || formatNum(localBalance));
+          gState.plinkoBusy = false;
+          updateSidePanelHud();
+          showResult(`3D Plinko slot ${slotIdx + 1} (${mult}x) | Odeme: <b>${formatNum(payout)}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`);
+        }
+      };
+    }
+
+    // =========================================================================
+    // 4. BLACKJACK (3D TABLE + 3D CARDS + HIT / STAND)
+    // =========================================================================
+    function drawCard() {
+      const ranks = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+      const suits = ["♠", "♥", "♦", "♣"];
+      const r = ranks[Math.floor(Math.random() * ranks.length)];
+      const s = suits[Math.floor(Math.random() * suits.length)];
+      return { rank: r, suit: s, label: `${r}${s}`, red: s === "♥" || s === "♦" };
+    }
+
+    function handScore(cards) {
+      let total = 0;
+      let aces = 0;
+      cards.forEach((c) => {
+        if (c.rank === "A") { total += 11; aces += 1; }
+        else if (["K", "Q", "J"].includes(c.rank)) total += 10;
+        else total += Number(c.rank);
+      });
+      while (total > 21 && aces > 0) {
+        total -= 10;
+        aces -= 1;
+      }
+      return total;
+    }
+
+    function renderBjCards3D() {
+      if (!tScene) return;
+      (active3D.cards || []).forEach((m) => tScene.remove(m));
+      active3D.cards = [];
+
+      const addCardMesh = (card, x, y, z, faceDown) => {
+        const tex = faceDown
+          ? makeLabelTexture("PB", "#1e3a8a", "#93c5fd", "#60a5fa")
+          : makeLabelTexture(card.label, "#f8fafc", card.red ? "#dc2626" : "#0f172a", "#94a3b8");
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(1.15, 0.06, 1.65),
+          [
+            new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }),
+            new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }),
+            new THREE.MeshStandardMaterial({ map: tex, roughness: 0.3 }),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b }),
+            new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }),
+            new THREE.MeshStandardMaterial({ color: 0xcbd5e1 })
+          ]
+        );
+        mesh.position.set(x, y, z);
+        tScene.add(mesh);
+        active3D.cards.push(mesh);
+      };
+
+      gState.bjDealer.forEach((c, idx) => {
+        const hide = idx === 1 && gState.bjHideDealer;
+        addCardMesh(c, -2.2 + idx * 1.45, 0.25, -2.1, hide);
+      });
+      gState.bjPlayer.forEach((c, idx) => {
+        addCardMesh(c, -2.2 + idx * 1.45, 0.25, 1.9, false);
+      });
+    }
+
+    function initBlackjack3D() {
+      initThreeBase(0x061913, [0, 7.2, 7.8], [0, 0, 0], (dt, t) => {
+        (active3D.cards || []).forEach((m, i) => {
+          m.position.y = 0.25 + Math.sin(t * 2.5 + i) * 0.02;
+        });
+        if (tCamera) {
+          tCamera.position.x = camYaw * 6 + panX;
+          tCamera.position.y = (7.2 + camPitch * 4) * camZoom + panY;
+          tCamera.position.z = 7.8 * camZoom;
+          tCamera.lookAt(panX, panY, 0);
+        }
+      });
+
+      const table = new THREE.Mesh(
+        new THREE.CylinderGeometry(6.2, 5.8, 0.4, 48),
+        new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.55, metalness: 0.2 })
+      );
+      tScene.add(table);
+
+      const rail = new THREE.Mesh(
+        new THREE.TorusGeometry(6.1, 0.25, 16, 64),
+        new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.45 })
+      );
+      rail.rotation.x = Math.PI / 2;
+      rail.position.y = 0.2;
+      tScene.add(rail);
+
+      if (!gState.bjPlayer.length) {
+        gState.bjPlayer = [drawCard(), drawCard()];
+        gState.bjDealer = [drawCard(), drawCard()];
+      }
+      renderBjCards3D();
+    }
+
+    async function handleBlackjackBet() {
+      if (gState.bjActive || gState.bjBusy) return;
+      const bet = readBetAmount();
+      if (bet <= 0) return showNotice("Gecerli bir bahis tutari gir.");
+
+      if (localBalance < bet) return showNotice("Yetersiz bakiye!");
+      syncBalanceFromNumber(localBalance - bet);
+
+      gState.bjBet = bet;
+      gState.bjActive = true;
+      gState.bjHideDealer = true;
+      gState.bjPlayer = [drawCard(), drawCard()];
+      gState.bjDealer = [drawCard(), drawCard()];
+      renderBjCards3D();
+      updateSidePanelHud();
+
+      const pScore = handScore(gState.bjPlayer);
+      if (pScore === 21) {
+        await handleBlackjackStand(true);
+      } else {
+        showResult(`Blackjack basladi! Senin elin: <b>${pScore}</b>. <b>Hit</b> veya <b>Stand</b> sec.`);
+      }
+    }
+
+    async function handleBlackjackHit() {
+      if (!gState.bjActive || gState.bjBusy) return;
+      gState.bjPlayer.push(drawCard());
+      renderBjCards3D();
+      const pScore = handScore(gState.bjPlayer);
+      updateSidePanelHud();
+      if (pScore > 21) {
+        gState.bjActive = false;
+        gState.bjHideDealer = false;
+        renderBjCards3D();
+        updateSidePanelHud();
+        showResult(`<span style="color:#fca5a5;">BUST!</span> Elin <b>${pScore}</b> oldu. Kayip: <b>${formatNum(gState.bjBet)}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`);
+      } else {
+        showResult(`Kart cekildi! Senin elin: <b>${pScore}</b>.`);
+      }
+    }
+
+    async function handleBlackjackStand(isNaturalBj = false) {
+      if (!gState.bjActive || gState.bjBusy) return;
+      gState.bjBusy = true;
+      gState.bjHideDealer = false;
+      while (handScore(gState.bjDealer) < 17) {
+        gState.bjDealer.push(drawCard());
+      }
+      renderBjCards3D();
+
+      const pScore = handScore(gState.bjPlayer);
+      const dScore = handScore(gState.bjDealer);
+      let payout = 0;
+      let msg = "";
+
+      if (dScore > 21 || pScore > dScore) {
+        payout = isNaturalBj ? Math.floor(gState.bjBet * 2.5) : gState.bjBet * 2;
+        msg = `<span class="ok">KAZANDIN!</span> Sen: <b>${pScore}</b> vs Kurpiyer: <b>${dScore}</b> | Odeme: <b>${formatNum(payout)}</b>`;
+      } else if (pScore === dScore) {
+        payout = gState.bjBet;
+        msg = `Berabere (Push)! Sen: <b>${pScore}</b> vs Kurpiyer: <b>${dScore}</b> | Bahis iade: <b>${formatNum(payout)}</b>`;
+      } else {
+        msg = `<span style="color:#fca5a5;">KAYBETTIN!</span> Sen: <b>${pScore}</b> vs Kurpiyer: <b>${dScore}</b>`;
+      }
+
+      syncBalanceFromNumber(localBalance + payout);
+      gState.bjActive = false;
+      gState.bjBusy = false;
+      updateSidePanelHud();
+      showResult(`${msg} | Bakiye: <b>${formatNum(localBalance)}</b>`);
+    }
+
+    // =========================================================================
+    // 5. MINES (3D 5x5 CLICKABLE TILES + GEMS & MINES + CASHOUT)
+    // =========================================================================
+    function refreshMinesTiles3D() {
+      const tiles = active3D.mineTiles || [];
+      tiles.forEach((mesh, idx) => {
+        const revealed = gState.minesRevealed[idx];
+        const isMine = gState.minesGrid[idx];
+        if (!revealed) {
+          mesh.position.y = 0.2;
+          mesh.material.color.setHex(0x1e293b);
+          mesh.material.emissive.setHex(0x0f172a);
+        } else if (isMine) {
+          mesh.position.y = 0.05;
+          mesh.material.color.setHex(0xdc2626);
+          mesh.material.emissive.setHex(0x991b1b);
+        } else {
+          mesh.position.y = 0.34;
+          mesh.material.color.setHex(0x16a34a);
+          mesh.material.emissive.setHex(0x22c55e);
+        }
+      });
+    }
+
+    function initMines3D() {
+      initThreeBase(0x080d18, [0, 7.8, 7.4], [0, 0, 0], (dt, t) => {
+        (active3D.mineTiles || []).forEach((m, i) => {
+          if (gState.minesRevealed[i] && !gState.minesGrid[i]) {
+            m.position.y = 0.34 + Math.sin(t * 4 + i) * 0.04;
+          }
+        });
+        if (tCamera) {
+          tCamera.position.x = camYaw * 6 + panX;
+          tCamera.position.y = (7.8 + camPitch * 4) * camZoom + panY;
+          tCamera.position.z = 7.4 * camZoom;
+          tCamera.lookAt(panX, panY, 0);
+        }
+      });
+
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(8.8, 0.35, 8.8),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.6 })
+      );
+      base.position.y = -0.15;
+      tScene.add(base);
+
+      active3D.mineTiles = [];
+      tClickableMeshes = [];
+      const tileGeo = new THREE.BoxGeometry(1.45, 0.36, 1.45);
+      for (let i = 0; i < 25; i++) {
+        const r = Math.floor(i / 5);
+        const c = i % 5;
+        const m = new THREE.Mesh(
+          tileGeo,
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x0f172a, emissiveIntensity: 0.25, roughness: 0.3 })
+        );
+        m.position.set((c - 2) * 1.65, 0.2, (r - 2) * 1.65);
+        m.userData = { hitId: i };
+        tScene.add(m);
+        active3D.mineTiles.push(m);
+        tClickableMeshes.push(m);
+      }
+      refreshMinesTiles3D();
+    }
+
+    function computeMinesMult(safeCount, minesCount) {
+      if (safeCount <= 0) return 1.0;
+      let mult = 1.0;
+      const total = 25;
+      const safeTotal = total - minesCount;
+      for (let i = 0; i < safeCount; i++) {
+        mult *= (total - i) / Math.max(1, safeTotal - i);
+      }
+      return Number((mult * 0.97).toFixed(2));
+    }
+
+    async function handleMinesBet() {
+      if (gState.minesActive || gState.minesBusy) return;
+      const bet = readBetAmount();
+      if (bet <= 0) return showNotice("Gecerli bir bahis tutari gir.");
+      if (localBalance < bet) return showNotice("Yetersiz bakiye!");
+
+      syncBalanceFromNumber(localBalance - bet);
+      gState.minesBet = bet;
+      gState.minesActive = true;
+      gState.minesSafeCount = 0;
+      gState.minesMult = 1.0;
+      gState.minesGrid = Array(25).fill(false);
+      gState.minesRevealed = Array(25).fill(false);
+
+      const pool = Array.from({ length: 25 }, (_, i) => i);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      for (let m = 0; m < gState.minesCount; m++) {
+        gState.minesGrid[pool[m]] = true;
+      }
+
+      refreshMinesTiles3D();
+      updateSidePanelHud();
+      showResult(`Mines turu basladi (${gState.minesCount} mayin)! 3D karolere tikla veya Cashout al.`);
+    }
+
+    function handleMinesTilePick(idx) {
+      if (!gState.minesActive || gState.minesRevealed[idx]) return;
+      gState.minesRevealed[idx] = true;
+
+      if (gState.minesGrid[idx]) {
+        // Reveal all mines on hit
+        for (let i = 0; i < 25; i++) {
+          if (gState.minesGrid[i]) gState.minesRevealed[i] = true;
+        }
+        gState.minesActive = false;
+        gState.minesMult = 1.0;
+        refreshMinesTiles3D();
+        updateSidePanelHud();
+        showResult(`<span style="color:#fca5a5;">MAYIN PATLADI!</span> Kayip: <b>${formatNum(gState.minesBet)}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`);
+        return;
+      }
+
+      gState.minesSafeCount += 1;
+      gState.minesMult = computeMinesMult(gState.minesSafeCount, gState.minesCount);
+      refreshMinesTiles3D();
+      updateSidePanelHud();
+      const est = Math.floor(gState.minesBet * gState.minesMult);
+      showResult(`Guvenli karo #${idx + 1}! Carpan: <b>${gState.minesMult}x</b> | Tahmini Odeme: <b>${formatNum(est)}</b>`);
+    }
+
+    function handleMinesCashout() {
+      if (!gState.minesActive || gState.minesSafeCount <= 0) return;
+      const payout = Math.floor(gState.minesBet * gState.minesMult);
+      syncBalanceFromNumber(localBalance + payout);
+      gState.minesActive = false;
+      refreshMinesTiles3D();
+      updateSidePanelHud();
+      showResult(`<span class="ok">MINES CASHOUT!</span> Carpan: <b>${gState.minesMult}x</b> | Odeme: <b>${formatNum(payout)}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`);
+    }
+
+    // =========================================================================
+    // 6. CRASH (3D RISING ROCKET & GRAPH LINE + LIVE MULTIPLIER + CASHOUT)
+    // =========================================================================
+    function initCrash3D() {
+      initThreeBase(0x070c18, [0, 3.2, 11.5], [1.5, 2.2, 0], (dt) => {
+        const cr = active3D.crashAnim;
+        const rocket = active3D.rocket;
+        if (cr && rocket) {
+          cr.t += dt;
+          const prog = Math.min(1, cr.t / cr.dur);
+          const curMult = Number((1 + prog * (cr.target - 1)).toFixed(2));
+          gState.crashMult = curMult;
+          const x = -3.5 + prog * 7.2;
+          const y = -1.2 + Math.pow(prog, 1.25) * 5.2;
+          rocket.position.set(x, y, 0);
+          rocket.rotation.z = -0.55;
+          updateSidePanelHud();
+
+          if (curMult >= cr.target) {
+            const onCrash = cr.onCrash;
+            active3D.crashAnim = null;
+            if (onCrash) onCrash(curMult);
+          }
+        }
+        if (tCamera) {
+          tCamera.position.x = 1.5 + camYaw * 6 + panX;
+          tCamera.position.y = (3.2 + camPitch * 4) * camZoom + panY;
+          tCamera.position.z = 11.5 * camZoom;
+          tCamera.lookAt(1.5 + panX, 2.2 + panY, 0);
+        }
+      });
+
+      const gridFloor = new THREE.Mesh(
+        new THREE.BoxGeometry(12, 0.2, 6),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
+      );
+      gridFloor.position.set(1.5, -2.0, 0);
+      tScene.add(gridFloor);
+
+      const rocket = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.36, 1.35, 16),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 })
+      );
+      const nose = new THREE.Mesh(
+        new THREE.ConeGeometry(0.32, 0.65, 16),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 })
+      );
+      nose.position.y = 1.0;
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.24, 0.7, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xef4444, emissiveIntensity: 0.7 })
+      );
+      flame.rotation.x = Math.PI;
+      flame.position.y = -1.0;
+      rocket.add(body, nose, flame);
+      rocket.position.set(-3.5, -1.2, 0);
+      rocket.rotation.z = -0.55;
+      tScene.add(rocket);
+      active3D.rocket = rocket;
+    }
+
+    function handleCrashBet() {
+      if (gState.crashActive) return;
+      const bet = readBetAmount();
+      if (bet <= 0) return showNotice("Gecerli bir bahis tutari gir.");
+      if (localBalance < bet) return showNotice("Yetersiz bakiye!");
+
+      syncBalanceFromNumber(localBalance - bet);
+      gState.crashBet = bet;
+      gState.crashActive = true;
+      gState.crashMult = 1.0;
+      const r = Math.random();
+      const target = r < 0.28
+        ? Number((1.05 + Math.random() * 0.45).toFixed(2))
+        : Number((1.5 + Math.pow(Math.random(), 2) * 5.5).toFixed(2));
+      gState.crashTarget = target;
+      updateSidePanelHud();
+      showResult(`Roket kalkti! Carpan yukseliyor — istedigin an <b>Cashout</b> yap!`);
+
+      active3D.crashAnim = {
+        t: 0,
+        dur: Math.min(5.0, Math.max(1.4, target * 0.9)),
+        target,
+        onCrash: (crashedAt) => {
+          if (!gState.crashActive) return;
+          gState.crashActive = false;
+          updateSidePanelHud();
+          showResult(`<span style="color:#fca5a5;">CRASH @ ${crashedAt.toFixed(2)}x!</span> Kayip: <b>${formatNum(gState.crashBet)}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`);
+        }
+      };
+    }
+
+    function handleCrashCashout() {
+      if (!gState.crashActive) return;
+      active3D.crashAnim = null;
+      const mult = gState.crashMult;
+      const payout = Math.floor(gState.crashBet * mult);
+      syncBalanceFromNumber(localBalance + payout);
+      gState.crashActive = false;
+      updateSidePanelHud();
+      showResult(`<span class="ok">CRASH CASHOUT @ ${mult.toFixed(2)}x!</span> Odeme: <b>${formatNum(payout)}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`);
+    }
+
+    // =========================================================================
+    // 7. DOUBLE (3D SPINNING WHEEL WITH RED / BLACK / GOLD 14x)
+    // =========================================================================
+    function initDouble3D() {
+      initThreeBase(0x090e1a, [0, 6.8, 8.2], [0, 0.2, 0], (dt) => {
+        if (active3D.dWheel && !active3D.dSpin) {
+          active3D.dWheel.rotation.y += dt * 0.3;
+        }
+        const sp = active3D.dSpin;
+        if (sp && active3D.dWheel) {
+          sp.t += dt;
+          const p = Math.min(1, sp.t / sp.dur);
+          const ease = 1 - Math.pow(1 - p, 3);
+          active3D.dWheel.rotation.y = sp.startRot + (sp.endRot - sp.startRot) * ease;
+          if (p >= 1) {
+            const done = sp.onDone;
+            active3D.dSpin = null;
+            if (done) done();
+          }
+        }
+        if (tCamera) {
+          tCamera.position.x = camYaw * 6 + panX;
+          tCamera.position.y = (6.8 + camPitch * 4) * camZoom + panY;
+          tCamera.position.z = 8.2 * camZoom;
+          tCamera.lookAt(panX, 0.2 + panY, 0);
+        }
+      });
+
+      const dWheel = new THREE.Group();
+      const segs = 15;
+      const step = (Math.PI * 2) / segs;
+      for (let i = 0; i < segs; i++) {
+        const isGold = i === 0;
+        const isRed = !isGold && i % 2 === 1;
+        const hex = isGold ? 0xf59e0b : (isRed ? 0xdc2626 : 0x1e293b);
+        const bar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.9, 0.35, 0.72),
+          new THREE.MeshStandardMaterial({ color: hex, roughness: 0.3, metalness: isGold ? 0.6 : 0.2 })
+        );
+        const ang = i * step;
+        bar.position.set(Math.cos(ang) * 3.5, 0.2, Math.sin(ang) * 3.5);
+        bar.lookAt(Math.cos(ang) * 6, 0.2, Math.sin(ang) * 6);
+        dWheel.add(bar);
+      }
+      const hub = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.6, 2.8, 0.4, 36),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.7 })
+      );
+      hub.position.y = 0.1;
+      dWheel.add(hub);
+      tScene.add(dWheel);
+      active3D.dWheel = dWheel;
+
+      const pointer = new THREE.Mesh(
+        new THREE.ConeGeometry(0.26, 0.65, 12),
+        new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.5 })
+      );
+      pointer.rotation.x = Math.PI;
+      pointer.position.set(3.5, 1.05, 0);
+      tScene.add(pointer);
+    }
+
+    function handleDoubleBet() {
+      if (gState.doubleBusy) return;
+      const bet = readBetAmount();
+      if (bet <= 0) return showNotice("Gecerli bir bahis tutari gir.");
+      if (localBalance < bet) return showNotice("Yetersiz bakiye!");
+
+      syncBalanceFromNumber(localBalance - bet);
+      gState.doubleBusy = true;
+      updateSidePanelHud();
+
+      const roll = Math.random();
+      const landed = roll < 0.07 ? "gold" : (roll < 0.535 ? "red" : "black");
+      const won = landed === gState.doublePick;
+      const mult = landed === "gold" ? 14 : 2;
+      const payout = won ? bet * mult : 0;
+
+      const cur = active3D.dWheel ? active3D.dWheel.rotation.y : 0;
+      active3D.dSpin = {
+        t: 0,
+        dur: 2.0,
+        startRot: cur,
+        endRot: cur + Math.PI * 6 + Math.random() * Math.PI,
+        onDone: () => {
+          syncBalanceFromNumber(localBalance + payout);
+          gState.doubleBusy = false;
+          updateSidePanelHud();
+          showResult(
+            won
+              ? `<span class="ok">DOUBLE KAZANDI (${landed.toUpperCase()} ${mult}x)!</span> Odeme: <b>${formatNum(payout)}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`
+              : `<span style="color:#fca5a5;">DOUBLE KAYBETTI (${landed.toUpperCase()})</span> | Bakiye: <b>${formatNum(localBalance)}</b>`
+          );
+        }
+      };
+    }
+
+    // =========================================================================
+    // 8. STOCKS (GERCEK ZAMANLI 3D PILLARS & LIVE PRICE LINE + YUKARI / ASAGI)
+    // =========================================================================
+    function refreshStocksBars3D() {
+      const bars = active3D.stockBars || [];
+      const caps = active3D.stockCaps || [];
+      const hist = gState.stocksHistory;
+      bars.forEach((b, i) => {
+        const val = hist[i] || 100;
+        const h = Math.max(0.25, (val - 75) * 0.16);
+        b.scale.y = h;
+        b.position.y = h * 0.5 - 1.5;
+        const prev = i > 0 ? hist[i - 1] : val;
+        const isUp = val >= prev;
+        b.material.color.setHex(isUp ? 0x22c55e : 0xef4444);
+        b.material.emissive.setHex(isUp ? 0x15803d : 0x991b1b);
+        if (caps[i]) {
+          caps[i].position.y = h - 1.42;
+          caps[i].material.color.setHex(isUp ? 0x86efac : 0xfca5a5);
+        }
+      });
+
+      if (active3D.priceLine && tScene) {
+        tScene.remove(active3D.priceLine);
+        active3D.priceLine = null;
+      }
+      if (tScene && hist.length > 1) {
+        const pts = hist.map((val, i) => {
+          const h = Math.max(0.25, (val - 75) * 0.16);
+          return new THREE.Vector3((i - 3) * 1.45, h - 1.25, 0.55);
+        });
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const line = new THREE.Line(
+          geo,
+          new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+        );
+        tScene.add(line);
+        active3D.priceLine = line;
+      }
+    }
+
+    function startStocksLiveLoop() {
+      stopStocksLiveLoop();
+      gState.stocksTickTimer = setInterval(() => {
+        if (selectedGame.key !== "stocks" || gState.stocksBusy) return;
+        const tickDelta = (Math.random() * 2.4 - 1.15);
+        const nextPrice = Number(Math.max(25, gState.stocksPrice + tickDelta).toFixed(2));
+        gState.stocksPrice = nextPrice;
+        gState.stocksHistory.push(nextPrice);
+        if (gState.stocksHistory.length > 7) gState.stocksHistory.shift();
+        refreshStocksBars3D();
+        updateSidePanelHud();
+      }, 1200);
+    }
+
+    function initStocks3D() {
+      initThreeBase(0x070e1a, [0, 3.8, 10.5], [0, 0.5, 0], (dt, t) => {
+        if (active3D.stockBars) {
+          active3D.stockBars.forEach((b, i) => {
+            b.position.z = Math.sin(t * 2.2 + i) * 0.06;
+          });
+        }
+        if (active3D.stockCaps) {
+          active3D.stockCaps.forEach((c, i) => {
+            c.position.z = Math.sin(t * 2.2 + i) * 0.06;
+          });
+        }
+        if (tCamera) {
+          tCamera.position.x = camYaw * 6 + panX;
+          tCamera.position.y = (3.8 + camPitch * 4) * camZoom + panY;
+          tCamera.position.z = 10.5 * camZoom;
+          tCamera.lookAt(panX, 0.5 + panY, 0);
+        }
+      });
+
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(10.8, 0.25, 3.2),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
+      );
+      base.position.set(0, -1.6, 0);
+      tScene.add(base);
+
+      active3D.stockBars = [];
+      active3D.stockCaps = [];
+      for (let i = 0; i < 7; i++) {
+        const bar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.88, 1, 0.88),
+          new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x15803d, emissiveIntensity: 0.3, roughness: 0.3 })
+        );
+        bar.position.set((i - 3) * 1.45, -1.0, 0);
+        tScene.add(bar);
+        active3D.stockBars.push(bar);
+
+        const cap = new THREE.Mesh(
+          new THREE.BoxGeometry(0.96, 0.14, 0.96),
+          new THREE.MeshStandardMaterial({ color: 0x86efac, roughness: 0.25 })
+        );
+        cap.position.set((i - 3) * 1.45, -0.5, 0);
+        tScene.add(cap);
+        active3D.stockCaps.push(cap);
+      }
+      refreshStocksBars3D();
+      startStocksLiveLoop();
+    }
+
+    function handleStocksBet() {
+      if (gState.stocksBusy) return;
+      const bet = readBetAmount();
+      if (bet <= 0) return showNotice("Gecerli bir bahis tutari gir.");
+      if (localBalance < bet) return showNotice("Yetersiz bakiye!");
+
+      syncBalanceFromNumber(localBalance - bet);
+      gState.stocksBusy = true;
+      updateSidePanelHud();
+
+      const startPrice = gState.stocksPrice;
+      const deltaPct = (Math.random() * 14 - 6.8);
+      const nextPrice = Number(Math.max(25, startPrice * (1 + deltaPct / 100)).toFixed(2));
+      const wentUp = nextPrice >= startPrice;
+      gState.stocksPrice = nextPrice;
+      gState.stocksHistory.push(nextPrice);
+      if (gState.stocksHistory.length > 7) gState.stocksHistory.shift();
+      refreshStocksBars3D();
+
+      const won = (gState.stocksSide === "long" && wentUp) || (gState.stocksSide === "short" && !wentUp);
+      const payout = won ? Math.floor(bet * 1.9) : 0;
+      syncBalanceFromNumber(localBalance + payout);
+      gState.stocksBusy = false;
+      updateSidePanelHud();
+
+      const dirLabel = gState.stocksSide === "long" ? "YUKARI" : "ASAGI";
+      showResult(
+        won
+          ? `<span class="ok">STOCKS ${dirLabel} KAZANDI!</span> $${startPrice.toFixed(2)} -> <b>$${nextPrice.toFixed(2)}</b> (${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(1)}%) | Odeme: <b>${formatNum(payout)}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`
+          : `<span style="color:#fca5a5;">STOCKS ${dirLabel} KAYBETTI!</span> $${startPrice.toFixed(2)} -> <b>$${nextPrice.toFixed(2)}</b> (${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(1)}%) | Bakiye: <b>${formatNum(localBalance)}</b>`
+      );
+    }
+
+    // =========================================================================
+    // 9. SLIDE (3D HORIZONTAL SLIDING MULTIPLIER TRACK)
+    // =========================================================================
+    const SLIDE_MULTS = [0.5, 1.2, 1.5, 2.0, 3.5, 5.0];
+
+    function initSlide3D() {
+      initThreeBase(0x070e1b, [0, 3.6, 11.5], [0, 0.2, 0], (dt) => {
+        const sl = active3D.slideAnim;
+        if (sl && active3D.track) {
+          sl.t += dt;
+          const p = Math.min(1, sl.t / sl.dur);
+          const ease = 1 - Math.pow(1 - p, 2.6);
+          active3D.track.position.x = sl.startX + (sl.endX - sl.startX) * ease;
+          if (p >= 1) {
+            const done = sl.onDone;
+            active3D.slideAnim = null;
+            if (done) done();
+          }
+        }
+        if (tCamera) {
+          tCamera.position.x = camYaw * 6 + panX;
+          tCamera.position.y = (3.6 + camPitch * 4) * camZoom + panY;
+          tCamera.position.z = 11.5 * camZoom;
+          tCamera.lookAt(panX, 0.2 + panY, 0);
+        }
+      });
+
+      const track = new THREE.Group();
+      for (let i = 0; i < SLIDE_MULTS.length; i++) {
+        const mVal = SLIDE_MULTS[i];
+        const tex = makeLabelTexture(`${mVal}x`, mVal >= 2 ? "#1e3a8a" : "#1e293b", "#f8fafc", "#38bdf8");
+        const tile = new THREE.Mesh(
+          new THREE.BoxGeometry(1.75, 0.4, 1.75),
+          new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 })
+        );
+        tile.position.set((i - 2.5) * 1.95, 0, 0);
+        track.add(tile);
+      }
+      tScene.add(track);
+      active3D.track = track;
+
+      const marker = new THREE.Mesh(
+        new THREE.ConeGeometry(0.32, 0.75, 12),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.5 })
+      );
+      marker.rotation.x = Math.PI;
+      marker.position.set(0, 1.25, 0);
+      tScene.add(marker);
+    }
+
+    function handleSlideBet() {
+      if (gState.slideBusy) return;
+      const bet = readBetAmount();
+      if (bet <= 0) return showNotice("Gecerli bir bahis tutari gir.");
+      if (localBalance < bet) return showNotice("Yetersiz bakiye!");
+
+      syncBalanceFromNumber(localBalance - bet);
+      gState.slideBusy = true;
+      updateSidePanelHud();
+
+      const idx = Math.floor(Math.random() * SLIDE_MULTS.length);
+      const mult = SLIDE_MULTS[idx];
+      const payout = Math.floor(bet * mult);
+      const targetX = -(idx - 2.5) * 1.95;
+
+      active3D.slideAnim = {
+        t: 0,
+        dur: 1.7,
+        startX: active3D.track ? active3D.track.position.x : 0,
+        endX: targetX,
+        onDone: () => {
+          syncBalanceFromNumber(localBalance + payout);
+          gState.slideBusy = false;
+          updateSidePanelHud();
+          showResult(`Slide durdu: <b>${mult}x</b> | Odeme: <b>${formatNum(payout)}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`);
+        }
+      };
+    }
+
+    // =========================================================================
+    // 10. CASE BATTLES (3D SPINNING CRATES BATTLE)
+    // =========================================================================
+    function initCaseBattles3D() {
+      initThreeBase(0x090d1a, [0, 4.2, 10.2], [0, 0.4, 0], (dt) => {
+        const cb = active3D.caseAnim;
+        if (cb && active3D.boxA && active3D.boxB) {
+          cb.t += dt;
+          const p = Math.min(1, cb.t / cb.dur);
+          const ease = 1 - Math.pow(1 - p, 2.5);
+          active3D.boxA.rotation.y = ease * Math.PI * 6;
+          active3D.boxB.rotation.y = -ease * Math.PI * 6;
+          active3D.boxA.position.y = 0.6 + Math.sin(p * Math.PI * 4) * 0.45 * (1 - p);
+          active3D.boxB.position.y = 0.6 + Math.sin(p * Math.PI * 4) * 0.45 * (1 - p);
+          if (p >= 1) {
+            const done = cb.onDone;
+            active3D.caseAnim = null;
+            if (done) done();
+          }
+        }
+        if (tCamera) {
+          tCamera.position.x = camYaw * 6 + panX;
+          tCamera.position.y = (4.2 + camPitch * 4) * camZoom + panY;
+          tCamera.position.z = 10.2 * camZoom;
+          tCamera.lookAt(panX, 0.4 + panY, 0);
+        }
+      });
+
+      const floor = new THREE.Mesh(
+        new THREE.BoxGeometry(10, 0.25, 5),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
+      );
+      floor.position.y = -0.35;
+      tScene.add(floor);
+
+      const boxA = new THREE.Mesh(
+        new THREE.BoxGeometry(1.6, 1.6, 1.6),
+        new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x1d4ed8, emissiveIntensity: 0.35, roughness: 0.25 })
+      );
+      boxA.position.set(-2.2, 0.6, 0);
+      tScene.add(boxA);
+      active3D.boxA = boxA;
+
+      const boxB = new THREE.Mesh(
+        new THREE.BoxGeometry(1.6, 1.6, 1.6),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0xb45309, emissiveIntensity: 0.35, roughness: 0.25 })
+      );
+      boxB.position.set(2.2, 0.6, 0);
+      tScene.add(boxB);
+      active3D.boxB = boxB;
+    }
+
+    function handleCaseBattleBet() {
+      if (gState.caseBusy) return;
+      const bet = readBetAmount();
+      if (bet <= 0) return showNotice("Gecerli bir bahis tutari gir.");
+      if (localBalance < bet) return showNotice("Yetersiz bakiye!");
+
+      syncBalanceFromNumber(localBalance - bet);
+      gState.caseBusy = true;
+      updateSidePanelHud();
+
+      const rollA = Math.floor(Math.random() * 900) + 100;
+      const rollB = Math.floor(Math.random() * 900) + 100;
+      const won = rollA >= rollB;
+      const payout = won ? bet * 2 : 0;
+
+      active3D.caseAnim = {
+        t: 0,
+        dur: 1.6,
+        onDone: () => {
+          syncBalanceFromNumber(localBalance + payout);
+          gState.caseBusy = false;
+          updateSidePanelHud();
+          showResult(
+            won
+              ? `<span class="ok">CASE BATTLE KAZANDI!</span> Senin Kasa: <b>${rollA}</b> vs Rakip: <b>${rollB}</b> | Odeme: <b>${formatNum(payout)}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`
+              : `<span style="color:#fca5a5;">CASE BATTLE KAYBETTI!</span> Senin Kasa: <b>${rollA}</b> vs Rakip: <b>${rollB}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`
+          );
+        }
+      };
+    }
+
+    // =========================================================================
+    // 11. COINFLIP (3D FLIPPING COIN WITH HEADS / TAILS)
+    // =========================================================================
+    function initCoinflip3D() {
+      initThreeBase(0x070e1c, [0, 4.2, 8.4], [0, 0.5, 0], (dt) => {
+        const cf = active3D.coinAnim;
+        const coin = active3D.coin;
+        if (cf && coin) {
+          cf.t += dt;
+          const p = Math.min(1, cf.t / cf.dur);
+          const ease = 1 - Math.pow(1 - p, 2.5);
+          coin.position.y = 0.7 + Math.sin(p * Math.PI) * 2.2;
+          coin.rotation.x = cf.startX + (cf.targetX - cf.startX) * ease;
+          if (p >= 1) {
+            const done = cf.onDone;
+            coin.position.y = 0.7;
+            coin.rotation.x = cf.targetX;
+            active3D.coinAnim = null;
+            if (done) done();
+          }
+        }
+        if (tCamera) {
+          tCamera.position.x = camYaw * 6 + panX;
+          tCamera.position.y = (4.2 + camPitch * 4) * camZoom + panY;
+          tCamera.position.z = 8.4 * camZoom;
+          tCamera.lookAt(panX, 0.5 + panY, 0);
+        }
+      });
+
+      const pad = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.2, 3.4, 0.25, 36),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45 })
+      );
+      pad.position.y = -0.35;
+      tScene.add(pad);
+
+      const headsTex = makeLabelTexture("HEADS", "#f59e0b", "#090d16", "#fef08a");
+      const tailsTex = makeLabelTexture("TAILS", "#0284c7", "#ffffff", "#7dd3fc");
+      const coin = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.65, 1.65, 0.24, 40),
+        [
+          new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.25 }),
+          new THREE.MeshStandardMaterial({ map: headsTex, roughness: 0.3 }),
+          new THREE.MeshStandardMaterial({ map: tailsTex, roughness: 0.3 })
+        ]
+      );
+      coin.position.y = 0.7;
+      tScene.add(coin);
+      active3D.coin = coin;
+    }
+
+    function handleCoinflipBet() {
+      if (gState.coinBusy) return;
+      const bet = readBetAmount();
+      if (bet <= 0) return showNotice("Gecerli bir bahis tutari gir.");
+      if (localBalance < bet) return showNotice("Yetersiz bakiye!");
+
+      syncBalanceFromNumber(localBalance - bet);
+      gState.coinBusy = true;
+      updateSidePanelHud();
+
+      const outcome = Math.random() < 0.5 ? "heads" : "tails";
+      const won = outcome === gState.coinPick;
+      const payout = won ? Math.floor(bet * 1.96) : 0;
+
+      const curX = active3D.coin ? active3D.coin.rotation.x : 0;
+      const extraFace = outcome === "tails" ? Math.PI : 0;
+      const targetX = curX + Math.PI * 8 + extraFace;
+
+      active3D.coinAnim = {
+        t: 0,
+        dur: 1.5,
+        startX: curX,
+        targetX,
+        onDone: () => {
+          syncBalanceFromNumber(localBalance + payout);
+          gState.coinBusy = false;
+          updateSidePanelHud();
+          showResult(
+            won
+              ? `<span class="ok">COINFLIP KAZANDI (${outcome.toUpperCase()})!</span> Odeme: <b>${formatNum(payout)}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`
+              : `<span style="color:#fca5a5;">COINFLIP KAYBETTI (${outcome.toUpperCase()})</span> | Bakiye: <b>${formatNum(localBalance)}</b>`
+          );
+        }
+      };
+    }
+
+    // =========================================================================
+    // 12. ROCK PAPER SCISSORS (3D ROCK, PAPER & SCISSORS SCULPTURES)
+    // =========================================================================
+    function buildRpsSculpture(kind, colorHex) {
+      const grp = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.32, metalness: 0.35 });
+      if (kind === "rock") {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 0), mat);
+        grp.add(rock);
+      } else if (kind === "paper") {
+        const sheet = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.14, 1.75), mat);
+        sheet.rotation.x = 0.35;
+        grp.add(sheet);
+      } else {
+        const blade1 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.65, 0.12), mat);
+        blade1.position.set(-0.22, 0.1, 0);
+        blade1.rotation.z = -0.24;
+        const blade2 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.65, 0.12), mat);
+        blade2.position.set(0.22, 0.1, 0);
+        blade2.rotation.z = 0.24;
+        grp.add(blade1, blade2);
+      }
+      return grp;
+    }
+
+    function initRps3D() {
+      initThreeBase(0x070d1b, [0, 3.6, 9.2], [0, 0.5, 0], (dt, t) => {
+        if (active3D.playerRps) {
+          active3D.playerRps.position.y = 0.5 + Math.sin(t * 3) * 0.12;
+          if (gState.rpsBusy) active3D.playerRps.rotation.y += dt * 10;
+        }
+        if (active3D.botRps) {
+          active3D.botRps.position.y = 0.5 + Math.cos(t * 3) * 0.12;
+          if (gState.rpsBusy) active3D.botRps.rotation.y -= dt * 10;
+        }
+        if (tCamera) {
+          tCamera.position.x = camYaw * 6 + panX;
+          tCamera.position.y = (3.6 + camPitch * 4) * camZoom + panY;
+          tCamera.position.z = 9.2 * camZoom;
+          tCamera.lookAt(panX, 0.5 + panY, 0);
+        }
+      });
+
+      const pMesh = buildRpsSculpture(gState.rpsPick, 0x38bdf8);
+      pMesh.position.set(-2.4, 0.5, 0);
+      tScene.add(pMesh);
+      active3D.playerRps = pMesh;
+
+      const bMesh = buildRpsSculpture("rock", 0xf59e0b);
+      bMesh.position.set(2.4, 0.5, 0);
+      tScene.add(bMesh);
+      active3D.botRps = bMesh;
+    }
+
+    function swapRpsBotMesh(botChoice) {
+      if (!tScene) return;
+      if (active3D.botRps) tScene.remove(active3D.botRps);
+      const bMesh = buildRpsSculpture(botChoice, 0xf59e0b);
+      bMesh.position.set(2.4, 0.5, 0);
+      tScene.add(bMesh);
+      active3D.botRps = bMesh;
+    }
+
+    function handleRpsBet() {
+      if (gState.rpsBusy) return;
+      const bet = readBetAmount();
+      if (bet <= 0) return showNotice("Gecerli bir bahis tutari gir.");
+      if (localBalance < bet) return showNotice("Yetersiz bakiye!");
+
+      syncBalanceFromNumber(localBalance - bet);
+      gState.rpsBusy = true;
+      updateSidePanelHud();
+
+      const choices = ["rock", "paper", "scissors"];
+      const botPick = choices[Math.floor(Math.random() * choices.length)];
+      const pPick = gState.rpsPick;
+
+      setTimeout(() => {
+        swapRpsBotMesh(botPick);
+        if (active3D.playerRps) active3D.playerRps.rotation.y = 0;
+        if (active3D.botRps) active3D.botRps.rotation.y = 0;
+
+        let payout = 0;
+        let msg = "";
+        if (pPick === botPick) {
+          payout = bet;
+          msg = `Berabere! Ikisi de <b>${pPick.toUpperCase()}</b> | Bahis iade: <b>${formatNum(payout)}</b>`;
+        } else if (
+          (pPick === "rock" && botPick === "scissors") ||
+          (pPick === "paper" && botPick === "rock") ||
+          (pPick === "scissors" && botPick === "paper")
+        ) {
+          payout = Math.floor(bet * 1.95);
+          msg = `<span class="ok">KAZANDIN!</span> Sen: <b>${pPick.toUpperCase()}</b> vs Rakip: <b>${botPick.toUpperCase()}</b> | Odeme: <b>${formatNum(payout)}</b>`;
+        } else {
+          msg = `<span style="color:#fca5a5;">KAYBETTIN!</span> Sen: <b>${pPick.toUpperCase()}</b> vs Rakip: <b>${botPick.toUpperCase()}</b>`;
+        }
+
+        syncBalanceFromNumber(localBalance + payout);
+        gState.rpsBusy = false;
+        updateSidePanelHud();
+        showResult(`${msg} | Bakiye: <b>${formatNum(localBalance)}</b>`);
+      }, 650);
+    }
+
+    // =========================================================================
+    // STAGE & SIDE PANEL RENDERER FOR ALL 12 GAMES
+    // =========================================================================
+    function initCurrentGame3D() {
+      switch (selectedGame.key) {
+        case "chicken": return initChicken3D();
+        case "live_roulette": return initRoulette3D();
+        case "3d_plinko": return initPlinko3D();
+        case "blackjack": return initBlackjack3D();
+        case "mines": return initMines3D();
+        case "crash": return initCrash3D();
+        case "double": return initDouble3D();
+        case "stocks": return initStocks3D();
+        case "slide": return initSlide3D();
+        case "case_battles": return initCaseBattles3D();
+        case "coinflip": return initCoinflip3D();
+        case "rps": return initRps3D();
+        default: return initChicken3D();
+      }
+    }
+
+    function onSideBetAction() {
+      switch (selectedGame.key) {
+        case "chicken": return handleChickenBet();
+        case "live_roulette": return handleRouletteBet();
+        case "3d_plinko": return handlePlinkoBet();
+        case "blackjack": return handleBlackjackBet();
+        case "mines": return handleMinesBet();
+        case "crash": return handleCrashBet();
+        case "double": return handleDoubleBet();
+        case "stocks": return handleStocksBet();
+        case "slide": return handleSlideBet();
+        case "case_battles": return handleCaseBattleBet();
+        case "coinflip": return handleCoinflipBet();
+        case "rps": return handleRpsBet();
+      }
+    }
+
+    function updateSidePanelHud() {
+      const betInp = document.getElementById("sideBetInput");
+      const betBtn = document.getElementById("sideBetBtn");
+      const actA = document.getElementById("sideActA");
+      const actB = document.getElementById("sideActB");
+      const stat1 = document.getElementById("sideStat1");
+      const stat2 = document.getElementById("sideStat2");
+      const hudA = document.getElementById("hudBadgeA");
+      const hudB = document.getElementById("hudBadgeB");
+      const hudC = document.getElementById("hudBadgeC");
+
+      const key = selectedGame.key;
+
+      if (key === "chicken") {
+        const cfg = DIFFICULTY_CONFIG[gState.chickenDiff] || DIFFICULTY_CONFIG.easy;
+        const nextMult = getStepMultiplier(gState.chickenDiff, Math.min(TOTAL_CHICKEN_STEPS, gState.chickenStep + 1));
+        if (hudA) hudA.innerHTML = `TEK YOL • ADIM: <strong>${gState.chickenStep} / ${TOTAL_CHICKEN_STEPS}</strong>`;
+        if (hudB) hudB.innerHTML = `CARPAN: <strong>${formatMultDisplay(gState.chickenActive ? gState.chickenMult : 1.0)}</strong>`;
+        if (hudC) hudC.innerHTML = `SONRAKI: <strong>${formatMultDisplay(nextMult)} (${cfg.stepMult}x)</strong>`;
+        if (stat1) stat1.textContent = formatNum(gState.chickenActive ? Math.floor(gState.chickenBet * gState.chickenMult) : 0);
+        if (stat2) stat2.textContent = `${cfg.label} (${cfg.stepMult}x/adim)`;
+        if (betInp) betInp.disabled = gState.chickenActive || gState.chickenBusy;
+        if (betBtn) betBtn.disabled = gState.chickenActive || gState.chickenBusy;
+        if (actA) actA.disabled = !gState.chickenActive || gState.chickenBusy || gState.chickenStep >= TOTAL_CHICKEN_STEPS;
+        if (actB) actB.disabled = !gState.chickenActive || gState.chickenBusy || gState.chickenStep <= 0;
+      } else if (key === "blackjack") {
+        if (hudA) hudA.innerHTML = `SEN: <strong>${handScore(gState.bjPlayer)}</strong>`;
+        if (hudB) hudB.innerHTML = `KURPIYER: <strong>${gState.bjHideDealer ? "?" : handScore(gState.bjDealer)}</strong>`;
+        if (hudC) hudC.innerHTML = `BAHIS: <strong>${formatNum(gState.bjBet)}</strong>`;
+        if (stat1) stat1.textContent = `${handScore(gState.bjPlayer)} puan`;
+        if (stat2) stat2.textContent = gState.bjActive ? "Tur Devam Ediyor" : "Hazir";
+        if (betInp) betInp.disabled = gState.bjActive || gState.bjBusy;
+        if (betBtn) betBtn.disabled = gState.bjActive || gState.bjBusy;
+        if (actA) actA.disabled = !gState.bjActive || gState.bjBusy;
+        if (actB) actB.disabled = !gState.bjActive || gState.bjBusy;
+      } else if (key === "mines") {
+        const est = gState.minesActive ? Math.floor(gState.minesBet * gState.minesMult) : 0;
+        if (hudA) hudA.innerHTML = `GUVENLI: <strong>${gState.minesSafeCount}</strong>`;
+        if (hudB) hudB.innerHTML = `CARPAN: <strong>${gState.minesMult}x</strong>`;
+        if (hudC) hudC.innerHTML = `MAYIN: <strong>${gState.minesCount}</strong>`;
+        if (stat1) stat1.textContent = formatNum(est);
+        if (stat2) stat2.textContent = `${gState.minesCount} Mayin (5x5)`;
+        if (betInp) betInp.disabled = gState.minesActive || gState.minesBusy;
+        if (betBtn) betBtn.disabled = gState.minesActive || gState.minesBusy;
+        if (actA) actA.disabled = !gState.minesActive || gState.minesBusy || gState.minesSafeCount <= 0;
+      } else if (key === "crash") {
+        const est = gState.crashActive ? Math.floor(gState.crashBet * gState.crashMult) : 0;
+        if (hudA) hudA.innerHTML = `ROKET: <strong>${gState.crashMult.toFixed(2)}x</strong>`;
+        if (hudB) hudB.innerHTML = `ODEME: <strong>${formatNum(est)}</strong>`;
+        if (hudC) hudC.innerHTML = `DURUM: <strong>${gState.crashActive ? "UCUSTA" : "BEKLEMEDE"}</strong>`;
+        if (stat1) stat1.textContent = formatNum(est);
+        if (stat2) stat2.textContent = `${gState.crashMult.toFixed(2)}x`;
+        if (betInp) betInp.disabled = gState.crashActive;
+        if (betBtn) betBtn.disabled = gState.crashActive;
+        if (actA) actA.disabled = !gState.crashActive;
+      } else {
+        const busy =
+          gState.rouletteBusy || gState.plinkoBusy || gState.doubleBusy ||
+          gState.stocksBusy || gState.slideBusy || gState.caseBusy ||
+          gState.coinBusy || gState.rpsBusy;
+        if (hudA) hudA.innerHTML = `OYUN: <strong>${selectedGame.label}</strong>`;
+        if (hudB) hudB.innerHTML = `3D SAHNE: <strong>AKTIF</strong>`;
+        if (hudC) hudC.innerHTML = `BAKIYE: <strong>${formatNum(localBalance)}</strong>`;
+        if (stat1) stat1.textContent = formatNum(localBalance);
+        if (stat2) stat2.textContent = busy ? "Donuyor..." : "Hazir";
+        if (betInp) betInp.disabled = busy;
+        if (betBtn) betBtn.disabled = busy;
+      }
+    }
+
+    function renderSideControlsHtml() {
+      const key = selectedGame.key;
+      let optionsHtml = "";
+      let extraActionsHtml = "";
+      let stat1Label = "Tahmini Odeme:";
+      let stat2Label = "Mod / Durum:";
+
+      if (key === "chicken") {
+        optionsHtml = `
+          <span class="field-label">Zorluk &amp; Adim Carpani</span>
+          <div class="option-grid-2">
+            ${Object.entries(DIFFICULTY_CONFIG).map(([k, cfg]) => `
+              <button type="button" class="pick-btn ${gState.chickenDiff === k ? "active" : ""}" onclick="setChickenDiff('${k}')">
+                <div>${cfg.label}</div>
+                <div style="color:#38bdf8; margin-top:2px;">${cfg.stepMult}x</div>
+              </button>
+            `).join("")}
+          </div>
+        `;
+        extraActionsHtml = `
+          <div class="side-dual-row">
+            <button type="button" id="sideActA" class="btn-blue" onclick="handleChickenStep()" disabled>Ilerle</button>
+            <button type="button" id="sideActB" class="btn-amber" onclick="handleChickenCashout()" disabled>Cashout</button>
+          </div>
+        `;
+        stat2Label = "Zorluk:";
+      } else if (key === "live_roulette") {
+        optionsHtml = `
+          <span class="field-label">Rulet Secimi (${gState.roulettePick.toUpperCase()})</span>
+          <div class="option-grid-3">
+            <button type="button" class="pick-btn pick-red ${gState.roulettePick === "red" ? "active" : ""}" onclick="setRoulettePick('red')">RED 2x</button>
+            <button type="button" class="pick-btn pick-gold ${gState.roulettePick === "green" ? "active" : ""}" onclick="setRoulettePick('green')">0 (14x)</button>
+            <button type="button" class="pick-btn pick-black ${gState.roulettePick === "black" ? "active" : ""}" onclick="setRoulettePick('black')">BLK 2x</button>
+          </div>
+        `;
+        stat1Label = "Bakiye:";
+      } else if (key === "3d_plinko") {
+        optionsHtml = `
+          <span class="field-label">Plinko Risk Seviyesi</span>
+          <div class="option-grid-3">
+            ${["low", "medium", "high"].map((rk) => `
+              <button type="button" class="pick-btn ${gState.plinkoRisk === rk ? "active" : ""}" onclick="setPlinkoRisk('${rk}')">${rk.toUpperCase()}</button>
+            `).join("")}
+          </div>
+        `;
+        stat1Label = "Bakiye:";
+      } else if (key === "blackjack") {
+        extraActionsHtml = `
+          <div class="side-dual-row">
+            <button type="button" id="sideActA" class="btn-blue" onclick="handleBlackjackHit()" disabled>Hit</button>
+            <button type="button" id="sideActB" class="btn-amber" onclick="handleBlackjackStand(false)" disabled>Stand</button>
+          </div>
+        `;
+        stat1Label = "Senin Elin:";
+      } else if (key === "mines") {
+        optionsHtml = `
+          <span class="field-label">Mayin Sayisi</span>
+          <div class="option-grid-3">
+            ${[3, 5, 10].map((mc) => `
+              <button type="button" class="pick-btn ${gState.minesCount === mc ? "active" : ""}" onclick="setMinesCount(${mc})">${mc} Mayin</button>
+            `).join("")}
+          </div>
+        `;
+        extraActionsHtml = `
+          <button type="button" id="sideActA" class="btn-amber" style="width:100%;" onclick="handleMinesCashout()" disabled>Cashout</button>
+        `;
+      } else if (key === "crash") {
+        extraActionsHtml = `
+          <button type="button" id="sideActA" class="btn-amber" style="width:100%;" onclick="handleCrashCashout()" disabled>Cashout</button>
+        `;
+      } else if (key === "double") {
+        optionsHtml = `
+          <span class="field-label">Renk Secimi</span>
+          <div class="option-grid-3">
+            <button type="button" class="pick-btn pick-red ${gState.doublePick === "red" ? "active" : ""}" onclick="setDoublePick('red')">RED 2x</button>
+            <button type="button" class="pick-btn pick-gold ${gState.doublePick === "gold" ? "active" : ""}" onclick="setDoublePick('gold')">GOLD 14x</button>
+            <button type="button" class="pick-btn pick-black ${gState.doublePick === "black" ? "active" : ""}" onclick="setDoublePick('black')">BLK 2x</button>
+          </div>
+        `;
+        stat1Label = "Bakiye:";
+      } else if (key === "stocks") {
+        optionsHtml = `
+          <span class="field-label">Yon Secimi ($${gState.stocksPrice.toFixed(2)})</span>
+          <div class="option-grid-2">
+            <button type="button" class="pick-btn ${gState.stocksSide === "long" ? "active" : ""}" onclick="setStocksSide('long')">YUKARI</button>
+            <button type="button" class="pick-btn ${gState.stocksSide === "short" ? "active" : ""}" onclick="setStocksSide('short')">ASAGI</button>
+          </div>
+        `;
+        stat1Label = "Bakiye:";
+      } else if (key === "coinflip") {
+        optionsHtml = `
+          <span class="field-label">Yazi / Tura Secimi</span>
+          <div class="option-grid-2">
+            <button type="button" class="pick-btn ${gState.coinPick === "heads" ? "active" : ""}" onclick="setCoinPick('heads')">HEADS</button>
+            <button type="button" class="pick-btn ${gState.coinPick === "tails" ? "active" : ""}" onclick="setCoinPick('tails')">TAILS</button>
+          </div>
+        `;
+        stat1Label = "Bakiye:";
+      } else if (key === "rps") {
+        optionsHtml = `
+          <span class="field-label">Tas / Kagit / Makas</span>
+          <div class="option-grid-3">
+            <button type="button" class="pick-btn ${gState.rpsPick === "rock" ? "active" : ""}" onclick="setRpsPick('rock')">ROCK</button>
+            <button type="button" class="pick-btn ${gState.rpsPick === "paper" ? "active" : ""}" onclick="setRpsPick('paper')">PAPER</button>
+            <button type="button" class="pick-btn ${gState.rpsPick === "scissors" ? "active" : ""}" onclick="setRpsPick('scissors')">SCISSORS</button>
+          </div>
+        `;
+        stat1Label = "Bakiye:";
+      } else if (key === "case_battles") {
+        stat1Label = "Bakiye:";
+      } else if (key === "slide") {
+        stat1Label = "Bakiye:";
+      }
+
+      return `
+        <div class="game-side-panel">
+          <div>
+            <label class="field-label" for="sideBetInput">Bahis Tutari</label>
+            <input id="sideBetInput" type="text" value="${gState.betInput}" placeholder="100, 5k, 1m..." style="width:100%; margin-bottom:10px;" />
+            ${optionsHtml}
+          </div>
+
+          <div class="side-stat-box">
+            <div class="side-stat-row">
+              <span style="color:var(--muted);">${stat1Label}</span>
+              <strong id="sideStat1" style="color:#4ade80;">0</strong>
+            </div>
+            <div class="side-stat-row">
+              <span style="color:var(--muted);">${stat2Label}</span>
+              <strong id="sideStat2">Hazir</strong>
+            </div>
+          </div>
+
+          <div class="side-actions">
+            <button type="button" id="sideBetBtn" class="btn-green side-bet-btn" onclick="onSideBetAction()">Bet</button>
+            ${extraActionsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderExtras() {
+      const extras = document.getElementById("tableExtrasArea");
+      const key = selectedGame.key;
+
+      if (key === "chicken") {
+        const pills = Array.from({ length: TOTAL_CHICKEN_STEPS }, (_, idx) => {
+          const s = idx + 1;
+          const m = getStepMultiplier(gState.chickenDiff, s);
+          const cls = gState.chickenActive && s <= gState.chickenStep ? "done" : "";
+          return `<div class="step-node ${cls}" data-step="${s}">Adim ${s}: ${formatMultDisplay(m)}</div>`;
+        }).join("");
+        extras.innerHTML = `<div class="steps-track" id="gameTrack">${pills}</div>`;
+        return;
+      }
+
+      if (key === "live_roulette") {
+        const cols = [];
+        for (let c = 0; c < 12; c++) cols.push(c * 3 + 3, c * 3 + 2, c * 3 + 1);
+        const numBtns = cols.map((n) => {
+          const cls = RED_SET.has(n) ? "red" : "black";
+          const picked = String(n) === String(gState.roulettePick) ? "picked" : "";
+          return `<button type="button" class="r-num-btn ${cls} ${picked}" onclick="setRoulettePick('${n}')">${n}</button>`;
+        }).join("");
+
+        extras.innerHTML = `
+          <div class="history-strip">
+            ${gState.rouletteHistory.map((n) => {
+              const cls = n === 0 ? "h-green" : (RED_SET.has(n) ? "h-red" : "h-black");
+              return `<span class="h-chip ${cls}">${n}</span>`;
+            }).join("")}
+          </div>
+          <div class="r-board-wrap">
+            <div class="r-zero ${gState.roulettePick === "green" ? "picked" : ""}" onclick="setRoulettePick('green')">0</div>
+            <div class="r-numbers-3row">${numBtns}</div>
+            <div class="r-col-2to1">
+              <button type="button" class="r-sub-btn" onclick="setRoulettePick('row3')">2:1</button>
+              <button type="button" class="r-sub-btn" onclick="setRoulettePick('row2')">2:1</button>
+              <button type="button" class="r-sub-btn" onclick="setRoulettePick('row1')">2:1</button>
+            </div>
+          </div>
+          <div class="r-sub-row">
+            <button type="button" class="r-sub-btn ${gState.roulettePick === "1st12" ? "picked" : ""}" onclick="setRoulettePick('1st12')">1st 12</button>
+            <button type="button" class="r-sub-btn ${gState.roulettePick === "2nd12" ? "picked" : ""}" onclick="setRoulettePick('2nd12')">2nd 12</button>
+            <button type="button" class="r-sub-btn ${gState.roulettePick === "3rd12" ? "picked" : ""}" onclick="setRoulettePick('3rd12')">3rd 12</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (key === "slide") {
+        extras.innerHTML = `
+          <div class="steps-track">
+            ${SLIDE_MULTS.map((m) => `<div class="step-node">${m}x</div>`).join("")}
+          </div>
+        `;
+        return;
+      }
+
+      extras.innerHTML = "";
+    }
+
+    // Option setters
+    function setChickenDiff(d) {
+      if (gState.chickenActive || gState.chickenBusy) return;
+      gState.chickenDiff = d;
+      renderStage();
+    }
+    function setRoulettePick(p) {
+      if (gState.rouletteBusy) return;
+      gState.roulettePick = String(p);
+      renderExtras();
+      updateSidePanelHud();
+    }
+    function setPlinkoRisk(r) {
+      if (gState.plinkoBusy) return;
+      gState.plinkoRisk = r;
+      renderStage();
+    }
+    function setMinesCount(c) {
+      if (gState.minesActive) return;
+      gState.minesCount = c;
+      renderStage();
+    }
+    function setDoublePick(p) {
+      if (gState.doubleBusy) return;
+      gState.doublePick = p;
+      renderStage();
+    }
+    function setStocksSide(s) {
+      if (gState.stocksBusy) return;
+      gState.stocksSide = s;
+      renderStage();
+    }
+    function setCoinPick(p) {
+      if (gState.coinBusy) return;
+      gState.coinPick = p;
+      renderStage();
+    }
+    function setRpsPick(p) {
+      if (gState.rpsBusy) return;
+      gState.rpsPick = p;
+      renderStage();
+      if (selectedGame.key === "rps") initRps3D();
+    }
+
+    function renderStage() {
+      const area = document.getElementById("tableStageArea");
+      area.innerHTML = `
+        <div class="game-3d-workspace">
+          <div class="stage-3d-wrap" id="stage3dWrap">
+            <div id="threeCanvasHost"></div>
+            <div class="stage-hud-top">
+              <div class="stage-badge" id="hudBadgeA">3D SAHNE</div>
+              <div class="stage-badge win" id="hudBadgeB">AKTIF</div>
+              <div class="stage-badge warn" id="hudBadgeC">HAZIR</div>
+            </div>
+          </div>
+          ${renderSideControlsHtml()}
+        </div>
+      `;
+
+      const wrap = document.getElementById("stage3dWrap");
+      if (wrap) bindStagePointerEvents(wrap);
+
+      renderExtras();
+      initCurrentGame3D();
+      updateSidePanelHud();
+    }
+
+    // =========================================================================
+    // NAVIGATION, BALANCE & BACKEND / FALLBACK API
+    // =========================================================================
+    function renderSidebarGames() {
+      const nav = document.getElementById("sideGamesNav");
+      nav.innerHTML = GAMES.slice(2).map((g) => `
+        <button class="nav-btn ${selectedGame.key === g.key ? "active" : ""}" onclick="selectGame('${g.key}')">
+          <span>${g.label}</span>
+        </button>
+      `).join("");
+    }
+
+    function renderGameTiles() {
+      const grid = document.getElementById("gamesGrid");
+      grid.innerHTML = GAMES.map((g) => `
+        <div class="game-tile ${selectedGame.key === g.key ? "selected" : ""}" onclick="selectGame('${g.key}')">
+          <div class="game-name">${g.label}</div>
+          <div class="game-cat">${g.cat}</div>
+        </div>
+      `).join("");
+    }
+
+    function selectGame(key) {
+      const found = GAMES.find((g) => g.key === key);
+      if (!found) return;
+      selectedGame = found;
+      gState.chickenActive = false;
+      gState.chickenBusy = false;
+      gState.chickenStep = 0;
+      gState.bjActive = false;
+      gState.minesActive = false;
+      gState.crashActive = false;
+
+      document.getElementById("tableGameTitle").textContent =
+        found.key === "chicken" ? "CHICKEN (TEK YOL)" : found.label;
+      document.getElementById("tableResultBox").style.display = "none";
+
+      document.querySelectorAll("aside.sidebar .nav-btn").forEach((b) => {
+        const navKey = b.getAttribute("data-nav-key");
+        if (navKey) b.classList.toggle("active", navKey === key);
+      });
+
+      renderGameTiles();
+      renderSidebarGames();
+      renderStage();
+    }
+
+    function applyBalanceText(balFmt) {
+      if (balFmt === undefined || balFmt === null) return;
+      const str = String(balFmt);
+      if (str !== lastBalanceFormatted) {
+        lastBalanceFormatted = str;
+        document.getElementById("balText").textContent = str;
+      }
+      updateSidePanelHud();
+    }
+
+    function syncBalanceFromNumber(numVal) {
+      saveLocalBal(numVal);
+      applyBalanceText(formatNum(localBalance));
+    }
+
+    function getNick() {
+      return document.getElementById("mcNick").value.trim();
+    }
+
+    function onNickChange() {
+      const nick = getNick();
+      localStorage.setItem(NICK_STORAGE_KEY, nick);
+      if (nick) fetchUserStatus(nick);
+    }
+
+    function setVerified(ver, balFmt) {
+      isVerified = Boolean(ver);
+      const el = document.getElementById("verStatus");
+      el.textContent = isVerified ? "Verified" : "Dogrulanmadi";
+      el.className = isVerified ? "ok" : "wait";
+      applyBalanceText(balFmt);
+    }
+
+    async function fetchUserStatus(username) {
+      if (!username) return;
+      try {
+        const res = await fetch(`/api/auth/status?username=${encodeURIComponent(username)}`);
+        const data = await res.json();
+        if (res.ok && data.exists) {
+          if (data.balance !== undefined) saveLocalBal(data.balance);
+          setVerified(data.verified, data.balance_formatted);
+          if (data.verified) {
+            document.getElementById("verifyBanner").style.display = "block";
+            document.getElementById("verifyBanner").innerHTML =
+              `Hesap dogrulandi: <b>${data.username}</b> | Bakiye: <b>${data.balance_formatted}</b>`;
+          }
+        }
+      } catch (_) {}
+    }
+
+    async function startVerify() {
+      const username = getNick();
+      localStorage.setItem(NICK_STORAGE_KEY, username);
+      if (!username) return showNotice("Once bir Minecraft nicki gir.");
+      try {
+        const res = await fetch("/api/auth/start-verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username })
+        });
+        const data = await res.json();
+        if (!res.ok) return showNotice(data.error || "Dogrulama basarisiz.");
+        if (data.verified) {
+          setVerified(true, data.balance_formatted);
+          document.getElementById("verifyBanner").style.display = "block";
+          document.getElementById("verifyBanner").innerHTML =
+            `Hesap dogrulandi: <b>${data.username}</b> | Bakiye: <b>${data.balance_formatted}</b>`;
+        } else {
+          setVerified(false);
+          document.getElementById("verifyBanner").style.display = "block";
+          document.getElementById("verifyBanner").innerHTML =
+            `Dogrulama komutu: <b>${data.command}</b>`;
+        }
+      } catch (_) {
+        setVerified(true, formatNum(localBalance));
+        document.getElementById("verifyBanner").style.display = "block";
+        document.getElementById("verifyBanner").innerHTML =
+          `Yerel mod aktif: <b>${username}</b> | Bakiye: <b>${formatNum(localBalance)}</b>`;
+      }
+    }
+
+    function runCloudflareCheck() {
+      if (isCfPassed || isCfChecking) return;
+      isCfChecking = true;
+      const box = document.getElementById("cfCheckbox");
+      const label = document.getElementById("cfLabel");
+      const widget = document.getElementById("cfWidget");
+      box.className = "cf-box spinner";
+      box.textContent = "";
+      label.textContent = "Dogrulaniyor...";
+      setTimeout(() => {
+        isCfChecking = false;
+        isCfPassed = true;
+        box.className = "cf-box checked";
+        box.textContent = "✓";
+        label.textContent = "Dogrulandi";
+        widget.classList.add("verified");
+        const depInput = document.getElementById("modalDepositInput");
+        depInput.disabled = false;
+        document.getElementById("modalCalcNote").textContent = "Tutar: 0 (1m yazabilirsin)";
+        depInput.focus();
+      }, 650);
+    }
+
+    function openDepositGui() {
+      document.getElementById("depositModal").classList.add("open");
+      document.getElementById("modalCommandBox").style.display = "none";
+      document.getElementById("modalDepositInput").value = "";
+      document.getElementById("modalDepositInput").disabled = !isCfPassed;
+      lastSentAmount = null;
+      if (!isCfPassed) {
+        document.getElementById("cfCheckbox").className = "cf-box";
+        document.getElementById("cfCheckbox").textContent = "";
+        document.getElementById("cfLabel").textContent = "Insan oldugunuzu dogrulayin";
+        document.getElementById("cfWidget").classList.remove("verified");
+        document.getElementById("modalCalcNote").textContent = "Once Cloudflare dogrulamasina tikla.";
+      } else {
+        document.getElementById("modalCalcNote").textContent = "Tutar: 0 (1m yazabilirsin)";
+        setTimeout(() => document.getElementById("modalDepositInput").focus(), 50);
+      }
+    }
+
+    function closeDepositGui() {
+      document.getElementById("depositModal").classList.remove("open");
+    }
+
+    function handleDepositInput() {
+      if (!isCfPassed) return;
+      const amt = parseAmount(document.getElementById("modalDepositInput").value);
+      document.getElementById("modalCalcNote").textContent = `Tutar: ${amt.toLocaleString("en-US")}`;
+      if (depositTimer) clearTimeout(depositTimer);
+      if (amt <= 0) {
+        lastSentAmount = null;
+        return;
+      }
+      depositTimer = setTimeout(() => flushDepositRequest(false), 450);
+    }
+
+    async function flushDepositRequest(force) {
+      if (!isCfPassed) return;
+      const amt = parseAmount(document.getElementById("modalDepositInput").value);
+      if (amt <= 0 || (!force && lastSentAmount === amt)) return;
+      const username = getNick();
+      const box = document.getElementById("modalCommandBox");
+      box.style.display = "block";
+      try {
+        const res = await fetch("/api/deposit/request", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: username || "guest", amount: amt })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          box.innerHTML = `<span style="color:#fca5a5;">${data.error}</span>`;
+          return;
+        }
+        lastSentAmount = amt;
+        box.innerHTML = `Yuklenecek: <b>${amt}</b> — Oyunda yaz: <b>${data.command}</b>`;
+      } catch (_) {
+        lastSentAmount = amt;
+        syncBalanceFromNumber(localBalance + amt);
+        box.innerHTML = `Yerel Bakiye Eklendi: <b>+${formatNum(amt)}</b> | Yeni Bakiye: <b>${formatNum(localBalance)}</b>`;
+      }
+    }
+
+    function openWithdrawPanel() {
+      document.getElementById("withdrawBox").style.display = "block";
+      document.getElementById("withdrawBox").scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function submitWithdraw() {
+      const username = getNick();
+      const amount = parseAmount(document.getElementById("withdrawInput").value);
+      if (amount <= 0) return showNotice("Gecerli bir cekim tutari gir.");
+      const box = document.getElementById("withdrawResultBox");
+      try {
+        const res = await fetch("/api/withdraw/request", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: username || "guest", amount })
+        });
+        const data = await res.json();
+        if (!res.ok) return showNotice(data.error || "Cekim basarisiz.");
+        if (data.balance !== undefined) saveLocalBal(data.balance);
+        applyBalanceText(data.balance_formatted || formatNum(localBalance));
+        box.style.display = "block";
+        box.innerHTML = `Cekim kuyruga alindi: <b>${formatNum(amount)}</b>`;
+      } catch (_) {
+        if (localBalance < amount) return showNotice("Yetersiz bakiye!");
+        syncBalanceFromNumber(localBalance - amount);
+        box.style.display = "block";
+        box.innerHTML = `Yerel cekim islendi: <b>${formatNum(amount)}</b> | Kalan Bakiye: <b>${formatNum(localBalance)}</b>`;
+      }
+    }
+
+    async function pollBotStatus() {
+      try {
+        const res = await fetch("/api/bot/status");
+        const data = await res.json();
+        const el = document.getElementById("botStatus");
+        el.textContent = data.bot_online ? "Online" : "Offline";
+        el.className = data.bot_online ? "ok" : "wait";
+      } catch (_) {
+        const el = document.getElementById("botStatus");
+        el.textContent = "Offline";
+        el.className = "wait";
+      }
+    }
+
+    function start24x7BalanceSync() {
+      setInterval(() => {
+        const nick = getNick();
+        if (nick) fetchUserStatus(nick);
+      }, 2500);
+    }
+
+    // Initial boot
+    applyBalanceText(formatNum(localBalance));
+    const savedNick = localStorage.getItem(NICK_STORAGE_KEY);
+    if (savedNick) {
+      document.getElementById("mcNick").value = savedNick;
+      fetchUserStatus(savedNick);
+    }
+
+    renderGameTiles();
+    renderSidebarGames();
+    renderStage();
+    pollBotStatus();
+    setInterval(pollBotStatus, 3000);
+    start24x7BalanceSync();
+  </script>
+</body>
+</html>
